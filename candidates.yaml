@@ -1,0 +1,10 @@
+# The record of launchpad docs/platform/gears.md section 2.3, in the fields of devkit's README (candidates.yaml).
+lang: go
+functions:
+  "杂乱表格的表头定位与类型推断": []
+  "数据质量剖析：空值、唯一性、分布、异常值": []
+  "按声明式约束逐行校验并报出位置与原因：类型、范围、枚举、正则、唯一、引用（条件判断用规则书）": []
+  "字段与码值映射、模式转换": []
+  "整列的标准化：单位、日期格式、大小写、空白（逐个值调 D1 的规则）": []
+  "透视、逆透视、宽表与长表互转": []
+  "大表拆分与合并": []
