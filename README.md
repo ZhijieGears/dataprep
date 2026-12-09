@@ -16,13 +16,13 @@
 
 - **条件用规则书的写法**：`validateRows` 的规则可带 `when`，只认数据里的名字——某列有值、为真、等于某个值，几个条件都要成立；不写表达式（launchpad `docs/platform/gears.md` 1.1 节，规则书第 7 节）。要算的判断（金额大于某个数、两列之间的关系）由 launchpad 的能力事先算好，作为一列传进来。
 - **单个值的规则在 D1**：`normalizeColumns` 的 `unit` 与 `date` 经 `gear.yaml` 的 `needs` 在进程内调 quantity（`convertUnits`、`calculateQuantities`）与 calendar（`parseCalendarDate`）：每列的不同值只换算一次、按它们每批 1000 个的上限分批、再填回每一格；换算不了的格子保留原文，报出 D1 给的原因。两个 Gear 是这里的加载单位 `quantity` 与 `calendar`，配置的 `lazy` 可以让它们第一次用到时才加载，它们自己的配置写在 `needs.<Gear>` 下。空白、大小写与 Unicode 规范化不是哪个 D1 Gear 的规则，在这里做（golang.org/x/text）。
-- **公历日期的文字还没有 D1 的规则**：calendar 的 `parseCalendarDate` 只读别的历法（和历、民国历、佛历……）的日期文字，不读公历的，也不按给定的模式（`dd/MM/yyyy`）读，所以 `date` 步骤现在只有这些历法；公历要等 calendar 加上。
+- **等 calendar 的：公历与按模式读写**：calendar 的 `parseCalendarDate` 只读非公历历法（和历、民国历、佛历……）的日期文字，不读公历，也不按给定的模式（如 `dd/MM/yyyy`）读，所以 `date` 步骤现在只有这些历法。calendar 会加上公历与按模式的读写，到时这里升级 calendar、接上即可：`DateStep` 的历法枚举加值、加可选的 `pattern`，都不改坏契约（[#1](https://github.com/ZhijieGears/dataprep/issues/1)）。
 
 ## 大表
 
-- 表在 launchpad 的主程序里以 Go 的切片直接传进来（进程内调用，不经序列化）。拆分按行数时每份直接引用原表的行、按键时只复制行的引用；列相同、次序也相同的表上下拼接时引用原来的行；逆透视的输出行共用一块底层数组。每个操作对表只扫一遍（剖析的四分位数另要一次按值排序，`detectLayout` 的合计行只看紧挨空行或末尾的行）。
+- 表在 launchpad 的主程序里以 Go 的切片直接传进来（进程内调用，不经序列化）。拆分时每份直接引用原表的行（比列短的行补齐空格子时才复制那一行）；列相同、次序也相同的表上下拼接时引用原来的行；逆透视的输出行共用一块底层数组。每个操作对表只扫一遍（剖析的四分位数另要一次按值排序，`detectLayout` 的合计行只看紧挨空行或末尾的行）。
 - 常驻内存的读数（`bench/footprint`）在每个部分都带一张生成的 2 万行的表量（`bench/cases/sources.go`），不只量小用例。
-- 单独部署经 HTTP 调用时，请求与回答都是整张表的 JSON，大小由请求体决定；比请求体还大的表要按引用传（文件存储的短期链接、写进 Gear 的临时区），gearkit 还没有这一层，见 `candidates.yaml` 与报告里的未决事项。
+- 单独部署经 HTTP 调用时，请求与回答都是整张表的 JSON，大小受请求体限制；比请求体还大的表要按引用传（文件存储的短期链接、写进 Gear 的临时区）。gearkit 还没有这一层，等第一个项目要传上百 MB 的表时再做（[#2](https://github.com/ZhijieGears/dataprep/issues/2)）。
 
 - 契约：[`contract/openapi.yaml`](contract/openapi.yaml)；清单：[`gear.yaml`](gear.yaml)。改了契约后跑 `go generate ./gen/...`，再 `go mod tidy`：骨架没有操作，`gen/` 不引用 `github.com/go-faster/errors` 与 `github.com/go-faster/jx`，它们在 `go.mod` 里是 `// indirect`；第一个操作生成后 `gen/` 直接引用它们，`go mod tidy` 把它们改成直接依赖，不提交这一步 gearcheck 的整洁检查就失败。
 - 各语言的实现都要通过的用例：`tests/cases/<操作>.json`，一个操作一个文件（`operation`、`cases`）。每个用例是一批里的一项：`params` 是整批共用的参数，`gear_test.go` 的 `batch` 写明哪几个字段组成请求里的一项（`a_text:a` 把用例的 `a_text` 放进那一项的 `a`，用例里没有的字段不放进那一项；只写一个不带 `:` 的字段时，那一项就是这个字段的值本身），其余字段是这一项的结果；`batch` 的字段为空时，用例的 `request` 是整个请求，其余字段是整个响应。`note` 是用例的说明，不参与比较。用例里的数读成 `json.Number`，保留原文（`1.10` 不变成 `1.1`）原样发出；结果与用例按数值精确比、不按写法（`1.1` 等于 `1.10`，超出 float64 精度的整数也分得开）；结果只能近似时（浮点计算、迭代求解），期望的对象里写 `tolerance`（相对容差，一个数），这个对象自己那一层两边都是数的字段（JSON 数，或两边都是写成数的字符串）在 |实际−期望| ≤ 容差×|期望| 时算相等，嵌套的对象照样精确比，结果里出现 `tolerance` 算不等——读与比只在 `internal/casejson`，`gear_test.go` 与 `bench/` 都用它。同一组 `params` 的用例合成一批发出，超过契约里那个字段的 `maxItems` 时分成几批。
@@ -51,9 +51,17 @@
 
 结论（各项数字与五类候选见 [`candidates.yaml`](candidates.yaml)）：
 
-- 自己写的实现在每个部分用例全过，与参照的输出逐条比对一致（`sources_test.go`）：表头定位比 DuckDB 2.0.1 的 `sniff_csv`（`tests/sources/duckdb-sniff-layout.json`，17 个用例里 9 个不同，每个都写了原因：它不认多行表头、标题行与合计行），逐行校验比 Table Schema 规范作者的 frictionless-py 5.21.0（能表达的 7 个用例逐条一致），剖析、映射、空白与大小写、透视、拆分与按键合并比 pandas 3.1.2，逆透视与追加合并比 Miller 6.23.0（在 `bench/compare` 的正确性测试里直接跑）。
-- 要计时的只有逆透视与追加合并：通过适配的有自己写的与 Miller 两个。别的部分只有自己写的通过适配（别的语言的候选要另起运行时，跨进程传整张表这一步就不少于在进程内处理它；Go 的 Miller 与 gota 在这些部分缺功能、行为不同或已归档），记“适配已定，不测”。
-- 什么时候该复测：Miller 或 Go 版本升级、逆透视与拼接的代码改了；DuckDB 的嗅探、frictionless 或 pandas 换大版本时重跑 `tests/sources/*.sh` 再看差别。
+- **自己写的实现**：每个部分用例全过，并与参照的输出逐条比对（`sources_test.go`）：
+  - 表头定位比 DuckDB 2.0.1 的 `sniff_csv`（`tests/sources/duckdb-sniff-layout.json`）：17 个用例里 9 个不同，每个都写了原因，主要是它不认多行表头、标题行与合计行。
+  - 逐行校验比 Table Schema 规范作者的 frictionless-py 5.21.0：它能表达的 7 个用例逐条一致。
+  - 剖析、映射、空白与大小写、透视、拆分与按键合并比 pandas 3.1.2，一致。
+  - 逆透视与追加合并比 Miller 6.23.0，在 `bench/compare` 的正确性测试里直接跑。
+- **要计时的部分**：字段与码值映射、逆透视、拆分、追加合并、按键合并。这几个部分除了自己写的，还有进程内的 Go 候选用例全过：SQLite 翻译成的纯 Go（go-sqlite3，表装进内存里的 SQLite、一条 SQL），逆透视与追加合并有 Miller，拆分与追加合并有 golars。
+- **其余部分只有自己写的通过适配，记“适配已定，不测”**，理由如下（每个候选的理由见 `candidates.yaml`）：
+  - 别的语言的候选要另起运行时。跨进程传整张表这一步，就不少于在进程内处理它。
+  - Go 的统计库（x/exp/stats、montanaflynn/stats、gonum）与 SQLite 的 SUM 都按浮点算。新加的用例（0.1 + 0.2，超过 2^53 的整数）守着契约要的精确十进制。
+- **剖析的均值与标准差**：由精确的和与方差只舍入一次到 float64，所以同一列得到同一个浮点数，用例按值精确比，不再用容差。
+- **什么时候该复测**：Go、Miller、go-sqlite3 或 golars 升级，或这几个部分的代码改了。DuckDB、frictionless 或 pandas 换大版本时，重跑 `tests/sources/*.sh` 再看差别。Miller v6.24.0 的 Go 模块因为测试数据的文件名打不成模块包，现在用 v6.23.0。
 
 用 devkit 的 `gearbench` 量（用法与 `bench/` 的约定见 devkit 的 README），原始输出在 `bench/results/`；报“可以测了”之前跑 `gearbench -check <部分名>…`。`bench/` 的分工：
 

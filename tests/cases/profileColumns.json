@@ -22,7 +22,6 @@
       "q3": "6.25",
       "stddev": 2.449489742783178,
       "sum": "36",
-      "tolerance": 1e-12,
       "upper_fence": "11.5"
      },
      "top": [
@@ -71,7 +70,6 @@
       "q3": "12.75",
       "stddev": 90.16933474619533,
       "sum": "318.75",
-      "tolerance": 1e-12,
       "upper_fence": "16.125"
      },
      "top": [
@@ -204,7 +202,6 @@
       "q3": "6.25",
       "stddev": 3.391164991562634,
       "sum": "27",
-      "tolerance": 1e-12,
       "upper_fence": "12.25"
      },
      "top": [
@@ -284,7 +281,6 @@
       "q1": "42",
       "q3": "42",
       "sum": "42",
-      "tolerance": 1e-12,
       "upper_fence": "42"
      },
      "top": [
@@ -452,9 +448,8 @@
       "outliers": 0,
       "q1": "7.875",
       "q3": "100",
-      "stddev": 55.55215267356133,
+      "stddev": 55.552152673561324,
       "sum": "345.5",
-      "tolerance": 1e-12,
       "upper_fence": "146.0625"
      },
      "top": [
@@ -547,9 +542,8 @@
       "outliers": 2,
       "q1": "1",
       "q3": "50.5",
-      "stddev": 94.92001645495814,
+      "stddev": 94.92001645495813,
       "sum": "204",
-      "tolerance": 1e-12,
       "upper_fence": "124.75"
      },
      "top": [
@@ -700,6 +694,111 @@
   {
    "columns": [
     {
+     "count": 3,
+     "distinct": 3,
+     "duplicates": 0,
+     "max_length": 3,
+     "min_length": 3,
+     "name": "d",
+     "nulls": 0,
+     "numbers": {
+      "lower_fence": "0",
+      "max": "0.3",
+      "mean": 0.2,
+      "median": "0.2",
+      "min": "0.1",
+      "outlier_rows": [],
+      "outliers": 0,
+      "q1": "0.15",
+      "q3": "0.25",
+      "stddev": 0.1,
+      "sum": "0.6",
+      "upper_fence": "0.4"
+     },
+     "top": [
+      {
+       "count": 1,
+       "value": "0.1"
+      },
+      {
+       "count": 1,
+       "value": "0.2"
+      },
+      {
+       "count": 1,
+       "value": "0.3"
+      }
+     ],
+     "type": "number"
+    },
+    {
+     "count": 3,
+     "distinct": 3,
+     "duplicates": 0,
+     "max_length": 16,
+     "min_length": 1,
+     "name": "i",
+     "nulls": 0,
+     "numbers": {
+      "lower_fence": "-6755399441055742.5",
+      "max": "9007199254740993",
+      "mean": 3002399751580332,
+      "median": "2",
+      "min": "1",
+      "outlier_rows": [],
+      "outliers": 0,
+      "q1": "1.5",
+      "q3": "4503599627370497.5",
+      "stddev": 5200308914369308,
+      "sum": "9007199254740996",
+      "upper_fence": "11258999068426241.5"
+     },
+     "top": [
+      {
+       "count": 1,
+       "value": "9007199254740993"
+      },
+      {
+       "count": 1,
+       "value": "1"
+      },
+      {
+       "count": 1,
+       "value": "2"
+      }
+     ],
+     "type": "integer"
+    }
+   ],
+   "note": "decimals add exactly; integers beyond 2^53 stay exact",
+   "request": {
+    "table": {
+     "columns": [
+      "d",
+      "i"
+     ],
+     "rows": [
+      [
+       "0.1",
+       "9007199254740993"
+      ],
+      [
+       "0.2",
+       "1"
+      ],
+      [
+       "0.3",
+       "2"
+      ]
+     ]
+    }
+   },
+   "rows": 3,
+   "source": "reference"
+  },
+  {
+   "columns": [
+    {
      "count": 4,
      "distinct": 4,
      "duplicates": 0,
@@ -719,7 +818,6 @@
       "q3": "3",
       "stddev": 1.1547005383792515,
       "sum": "8",
-      "tolerance": 1e-12,
       "upper_fence": "6"
      },
      "top": [

@@ -546,15 +546,17 @@ func refNumbers(values []string, rowsOf []int, fence string, outlierRows int) m 
 	p := m{
 		"min": values[minI], "max": values[maxI], "sum": plain(sum), "mean": mean,
 		"q1": plain(q1), "median": plain(med), "q3": plain(q3), "lower_fence": plain(lower), "upper_fence": plain(upper),
-		"outliers": count, "outlier_rows": outRows, "tolerance": 1e-12,
+		"outliers": count, "outlier_rows": outRows,
 	}
 	if n > 1 {
-		var ss float64
-		for _, v := range values {
-			f, _ := strconv.ParseFloat(v, 64)
-			ss += (f - mean) * (f - mean)
+		// The sample variance exactly, sum((x - mean)^2) / (n - 1), rounded to float64 once (contract/openapi.yaml).
+		ss := new(big.Rat)
+		for _, x := range nums {
+			d := new(big.Rat).Sub(x, meanRat)
+			ss.Add(ss, d.Mul(d, d))
 		}
-		p["stddev"] = math.Sqrt(ss / float64(n-1))
+		v, _ := ss.Quo(ss, big.NewRat(int64(n-1), 1)).Float64()
+		p["stddev"] = math.Sqrt(v)
 	}
 	return p
 }

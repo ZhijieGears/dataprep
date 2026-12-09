@@ -425,7 +425,12 @@ func refUnpivot(q unpivotReq) m {
 
 // The reference of splitTable and mergeTables in contract/openapi.yaml.
 
-func refSplit(columns []string, rows [][]string, perPart int, by []string) m {
+func refSplit(columns []string, given [][]string, perPart int, by []string) m {
+	rows := make([][]string, len(given))
+	for i, row := range given {
+		rows[i] = make([]string, len(columns))
+		copy(rows[i], row)
+	}
 	parts := []any{}
 	if perPart > 0 {
 		for i := 0; i < len(rows); i += perPart {

@@ -136,10 +136,11 @@ func (UnimplementedHandler) PivotTable(ctx context.Context, req *PivotRequest) (
 // most frequent values (top, by count, ties in the order of first appearance) and the shortest and
 // longest length in Unicode code points. A column of type integer or number also gets its smallest and
 // largest value (the text of the cell), the exact sum, the mean and the sample standard deviation
-// (n-1; floating point, absent for one value), the quartiles (Hyndman and Fan type 7: the linear
-// interpolation of numpy's default and Excel's QUARTILE.INC, exact) and the outliers outside Tukey's
-// fences q1 - fence × IQR and q3 + fence × IQR (IQR = q3 - q1), with their count and the first
-// outlier_rows of their rows in order.
+// (n-1, absent for one value): the exact mean and variance rounded to the nearest float64, the
+// deviation its square root, both absent beyond the range of float64; the quartiles (Hyndman and Fan
+// type 7: the linear interpolation of numpy's default and Excel's QUARTILE.INC, exact) and the
+// outliers outside Tukey's fences q1 - fence × IQR and q3 + fence × IQR (IQR = q3 - q1), with their
+// count and the first outlier_rows of their rows in order.
 //
 // POST /tables/profile
 func (UnimplementedHandler) ProfileColumns(ctx context.Context, req *ProfileRequest) (r *Profile, _ error) {
@@ -150,7 +151,8 @@ func (UnimplementedHandler) ProfileColumns(ctx context.Context, req *ProfileRequ
 //
 // With rows_per_part, consecutive parts of that many rows (the last may have fewer; none for a table
 // without rows). With by, one part per distinct combination of the key columns' cells, in the order of
-// first appearance, its rows in order; key gives the combination. Every part has the table's columns.
+// first appearance, its rows in order; key gives the combination. Every part has the table's columns,
+// and a row shorter than them comes out with its missing cells empty.
 //
 // POST /tables/split
 func (UnimplementedHandler) SplitTable(ctx context.Context, req *SplitRequest) (r *Split, _ error) {

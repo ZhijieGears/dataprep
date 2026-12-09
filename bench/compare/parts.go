@@ -6,8 +6,10 @@ import (
 
 	"github.com/ZhijieGears/devkit/go/bench"
 
+	"github.com/ZhijieGears/dataprep/bench/adapt/golars"
 	"github.com/ZhijieGears/dataprep/bench/adapt/miller"
 	"github.com/ZhijieGears/dataprep/bench/adapt/own"
+	"github.com/ZhijieGears/dataprep/bench/adapt/sqlite"
 	"github.com/ZhijieGears/dataprep/bench/cases"
 	"github.com/ZhijieGears/dataprep/internal/casejson"
 )
@@ -41,20 +43,33 @@ var Parts = []Part{
 	{Name: "表头定位与类型推断", Input: requestInput, Candidates: []Candidate{{Name: Own, Footprint: "own-layout", Prepare: own.PrepareLayout, Run: own.Layout}}},
 	{Name: "数据质量剖析", Input: requestInput, Candidates: []Candidate{{Name: Own, Footprint: "own-profile", Prepare: own.PrepareProfile, Run: own.Profile}}},
 	{Name: "逐行校验", Input: requestInput, Candidates: []Candidate{{Name: Own, Footprint: "own-validate", Prepare: own.PrepareValidate, Run: own.Validate}}},
-	{Name: "字段与码值映射", Input: requestInput, Candidates: []Candidate{{Name: Own, Footprint: "own-map", Prepare: own.PrepareMap, Run: own.Map}}},
+	{Name: "字段与码值映射", Input: requestInput, Candidates: []Candidate{
+		{Name: Own, Footprint: "own-map", Prepare: own.PrepareMap, Run: own.Map},
+		{Name: "go-sqlite3", Footprint: "sqlite-map", Prepare: sqlite.PrepareMap, Run: sqlite.Map},
+	}},
 	{Name: "空白、大小写与 Unicode 规范化", Input: requestInput, Candidates: []Candidate{{Name: Own, Footprint: "own-local", Prepare: own.PrepareNormalize, Run: own.Normalize}}},
 	{Name: "单位与日期（调 D1）", Input: requestInput, Candidates: []Candidate{{Name: Own, Footprint: "own-d1", Prepare: own.PrepareNormalize, Run: own.Normalize}}},
 	{Name: "透视", Input: requestInput, Candidates: []Candidate{{Name: Own, Footprint: "own-pivot", Prepare: own.PreparePivot, Run: own.Pivot}}},
 	{Name: "逆透视", Input: requestInput, Candidates: []Candidate{
 		{Name: Own, Footprint: "own-unpivot", Prepare: own.PrepareUnpivot, Run: own.Unpivot},
 		{Name: "Miller", Footprint: "miller-unpivot", Prepare: miller.PrepareUnpivot, Run: miller.Unpivot},
+		{Name: "go-sqlite3", Footprint: "sqlite-unpivot", Prepare: sqlite.PrepareUnpivot, Run: sqlite.Unpivot},
 	}},
-	{Name: "拆分", Input: requestInput, Candidates: []Candidate{{Name: Own, Footprint: "own-split", Prepare: own.PrepareSplit, Run: own.Split}}},
+	{Name: "拆分", Input: requestInput, Candidates: []Candidate{
+		{Name: Own, Footprint: "own-split", Prepare: own.PrepareSplit, Run: own.Split},
+		{Name: "go-sqlite3", Footprint: "sqlite-split", Prepare: sqlite.PrepareSplit, Run: sqlite.Split},
+		{Name: "golars", Footprint: "golars-split", Prepare: golars.PrepareSplit, Run: golars.Split},
+	}},
 	{Name: "追加合并", Input: requestInput, Candidates: []Candidate{
 		{Name: Own, Footprint: "own-append", Prepare: own.PrepareMerge, Run: own.Merge},
 		{Name: "Miller", Footprint: "miller-append", Prepare: miller.PrepareMerge, Run: miller.Append},
+		{Name: "go-sqlite3", Footprint: "sqlite-append", Prepare: sqlite.PrepareMerge, Run: sqlite.Append},
+		{Name: "golars", Footprint: "golars-append", Prepare: golars.PrepareMerge, Run: golars.Append},
 	}},
-	{Name: "按键合并", Input: requestInput, Candidates: []Candidate{{Name: Own, Footprint: "own-join", Prepare: own.PrepareMerge, Run: own.Merge}}},
+	{Name: "按键合并", Input: requestInput, Candidates: []Candidate{
+		{Name: Own, Footprint: "own-join", Prepare: own.PrepareMerge, Run: own.Merge},
+		{Name: "go-sqlite3", Footprint: "sqlite-join", Prepare: sqlite.PrepareMerge, Run: sqlite.Join},
+	}},
 }
 
 func Find(names []string) ([]Part, error) {

@@ -286,7 +286,7 @@ func TestAgainstPandas(t *testing.T) {
 			if !ok {
 				continue
 			}
-			for k, v := range map[string]float64{"mean": n.Mean, "q1": float(n.Q1), "median": float(n.Median), "q3": float(n.Q3), "min": float(n.Min), "max": float(n.Max)} {
+			for k, v := range map[string]float64{"mean": n.Mean.Value, "q1": float(n.Q1), "median": float(n.Median), "q3": float(n.Q3), "min": float(n.Min), "max": float(n.Max)} {
 				if w, _ := want[k].(float64); !near(v, w) {
 					t.Errorf("%q column %s: %s %v, pandas %v", e.Note, c.Name, k, v, w)
 				}
@@ -318,13 +318,13 @@ func TestAgainstPandas(t *testing.T) {
 		for _, row := range got.Table.Rows {
 			for k := len(req.Index); k < len(row); k++ {
 				if row[k] != req.Fill.Or("") {
-					cells = append(cells, strings.Join(slices.Concat(row[:len(req.Index)], []string{got.Table.Columns[k], strconv.FormatFloat(float(row[k]), 'g', -1, 64)}), "\x1f"))
+					cells = append(cells, strings.Join(slices.Concat(row[:len(req.Index)], []string{got.Table.Columns[k], strconv.FormatFloat(float(row[k]), 'g', 12, 64)}), "\x1f"))
 				}
 			}
 		}
 		var want []string
 		for _, c := range e.Cells {
-			want = append(want, strings.Join(slices.Concat(c[:len(c)-1], []string{strconv.FormatFloat(float(c[len(c)-1]), 'g', -1, 64)}), "\x1f"))
+			want = append(want, strings.Join(slices.Concat(c[:len(c)-1], []string{strconv.FormatFloat(float(c[len(c)-1]), 'g', 12, 64)}), "\x1f"))
 		}
 		want = slices.DeleteFunc(want, func(c string) bool { return slices.Contains(pandasOnly[e.Note], c) })
 		slices.Sort(cells)

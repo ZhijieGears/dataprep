@@ -230,7 +230,22 @@ func SplitTable(req *gen.SplitRequest) (*gen.Split, error) {
 		return nil, requestErr(CodeInvalidRule, "give exactly one of rows_per_part and by")
 	}
 	out := &gen.Split{Parts: []gen.Part{}}
+	full := func(row []string) []string {
+		if len(row) == len(t.columns) {
+			return row
+		}
+		return append(slices.Clone(row), make([]string, len(t.columns)-len(row))...)
+	}
 	if byRows {
+		cloned := false
+		for i, row := range t.rows {
+			if len(row) != len(t.columns) {
+				if !cloned {
+					t.rows, cloned = slices.Clone(t.rows), true
+				}
+				t.rows[i] = full(row)
+			}
+		}
 		for start := 0; start < len(t.rows); start += n {
 			out.Parts = append(out.Parts, gen.Part{Table: gen.Table{Columns: t.columns, Rows: t.rows[start:min(start+n, len(t.rows)):min(start+n, len(t.rows))]}})
 		}
@@ -254,7 +269,7 @@ func SplitTable(req *gen.SplitRequest) (*gen.Split, error) {
 			}
 			out.Parts = append(out.Parts, gen.Part{Key: key, Table: gen.Table{Columns: t.columns, Rows: [][]string{}}})
 		}
-		out.Parts[p].Table.Rows = append(out.Parts[p].Table.Rows, row)
+		out.Parts[p].Table.Rows = append(out.Parts[p].Table.Rows, full(row))
 	}
 	return out, nil
 }

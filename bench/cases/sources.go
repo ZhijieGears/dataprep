@@ -137,9 +137,11 @@ func largeProfile() m {
 				"min_length": 1, "max_length": len(big5(n)),
 				"numbers": m{
 					"min": "1", "max": big5(n), "sum": big5(n * (n + 1) / 2), "mean": float64(n+1) / 2,
-					"stddev": math.Sqrt(float64(n) * float64(n+1) / 12), "q1": q1, "median": q(big.NewRat(1, 2)), "q3": q3,
+					// n(n+1)/12 is exact in an IEEE 754 double for n = 20000.
+					"stddev": math.Sqrt(float64(n) * float64(n+1) / 12),
+					"q1":     q1, "median": q(big.NewRat(1, 2)), "q3": q3,
 					"lower_fence": plain(new(big.Rat).Sub(rat(q1), fence)), "upper_fence": plain(new(big.Rat).Add(rat(q3), fence)),
-					"outliers": 0, "outlier_rows": []any{}, "tolerance": 1e-12,
+					"outliers": 0, "outlier_rows": []any{},
 				},
 			},
 			m{"name": "group", "type": "string", "count": n, "nulls": 0, "distinct": 10, "duplicates": n - 10, "top": top, "min_length": 2, "max_length": 2},

@@ -138,6 +138,9 @@ func profileCases() []any {
 	}, outlierRows: 2}, m{"outlier_rows": 2})
 	add("dates and text: no number profile", profileReq{columns: cols("d", "t"), rows: [][]string{r("2024-01-02", "x"), r("2023-05-06", "y")}}, nil)
 	add("a table without rows", profileReq{columns: cols("a"), rows: [][]string{}}, nil)
+	add("decimals add exactly; integers beyond 2^53 stay exact", profileReq{columns: cols("d", "i"), rows: [][]string{
+		r("0.1", "9007199254740993"), r("0.2", "1"), r("0.3", "2"),
+	}}, nil)
 	add("min and max keep the text of the first equal cell", profileReq{columns: cols("x"), rows: [][]string{r("1.0"), r("1"), r("3.00"), r("3")}}, nil)
 	return out
 }
@@ -348,6 +351,7 @@ func pivotCases() []any {
 		}
 		add("aggregate "+a+"; two index columns; missing combinations get fill", pivotReq{columns: long, rows: rows, index: []string{"region", "year"}, key: "month", value: "sales", aggregate: a, fill: "-"}, mergeM(req, m{"fill": "-"}))
 	}
+	add("sum adds decimals exactly", pivotReq{columns: cols("k", "v"), rows: [][]string{r("a", "0.1"), r("a", "0.2"), r("b", "9007199254740993"), r("b", "1")}, key: "k", value: "v", index: []string{}, aggregate: "sum"}, m{"aggregate": "sum"})
 	add("no index: one row; custom nulls for the key", pivotReq{columns: cols("k", "v"), rows: [][]string{r("a", "1"), r("NA", "2"), r("b", "3")}, key: "k", value: "v", index: []string{}, nulls: []string{"NA"}}, m{})
 	return out
 }

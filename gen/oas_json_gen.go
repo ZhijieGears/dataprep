@@ -2310,8 +2310,10 @@ func (s *NumberProfile) encodeFields(e *jx.Encoder) {
 		e.Str(s.Sum)
 	}
 	{
-		e.FieldStart("mean")
-		e.Float64(s.Mean)
+		if s.Mean.Set {
+			e.FieldStart("mean")
+			s.Mean.Encode(e)
+		}
 	}
 	{
 		if s.Stddev.Set {
@@ -2414,11 +2416,9 @@ func (s *NumberProfile) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"sum\"")
 			}
 		case "mean":
-			requiredBitSet[0] |= 1 << 3
 			if err := func() error {
-				v, err := d.Float64()
-				s.Mean = float64(v)
-				if err != nil {
+				s.Mean.Reset()
+				if err := s.Mean.Decode(d); err != nil {
 					return err
 				}
 				return nil
@@ -2537,7 +2537,7 @@ func (s *NumberProfile) Decode(d *jx.Decoder) error {
 	// Validate required fields.
 	var failures []validate.FieldError
 	for i, mask := range [2]uint8{
-		0b11101111,
+		0b11100111,
 		0b00001111,
 	} {
 		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {

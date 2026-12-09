@@ -20,7 +20,10 @@ import (
 
 var gear = sync.OnceValue(func() *dataprep.Gear {
 	root := filepath.Join(os.TempDir(), "dataprep-bench-data")
-	c := gearkit.Config{Needs: map[string]gearkit.Needed{}}
+	// The units (quantity and calendar, gear.yaml needs) load on first use: a part that does not call them does not
+	// carry them in its footprint; their own load is measured by gearbench -load (devkit v0.16.2 README).
+	c := gearkit.LoadModes()["lazy"]
+	c.Needs = map[string]gearkit.Needed{}
 	for name, m := range map[string][]byte{"dataprep": dataprep.Manifest, "quantity": quantity.Manifest, "calendar": calendar.Manifest} {
 		dir := filepath.Join(root, name)
 		if err := os.MkdirAll(dir, 0o755); err != nil {

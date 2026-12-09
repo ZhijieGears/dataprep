@@ -77,8 +77,7 @@ type numCell struct {
 
 func numberProfile(rows [][]string, c int, nulls nullSet, fence *num, outlierRows int) gen.NumberProfile {
 	var cells []numCell
-	var s summer
-	var mean, m2 float64
+	var s, squares summer
 	minI, maxI := 0, 0
 	for r, row := range rows {
 		v := cell(row, c)
@@ -96,19 +95,22 @@ func numberProfile(rows [][]string, c int, nulls nullSet, fence *num, outlierRow
 				maxI = k
 			}
 		}
-		x, _ := strconv.ParseFloat(v, 64)
-		delta := x - mean
-		mean += delta / float64(len(cells))
-		m2 += delta * (x - mean)
+		x := d.num()
+		squares.addNum(mulNum(x, x))
 	}
 	n := len(cells)
 	sum := s.result()
 	p := gen.NumberProfile{
 		Min: cell(rows[cells[minI].row], c), Max: cell(rows[cells[maxI].row], c),
-		Sum: sum.String(), Mean: meanOf(sum, n), OutlierRows: []int{},
+		Sum: sum.String(), OutlierRows: []int{},
 	}
-	if sd := math.Sqrt(m2 / float64(n-1)); n > 1 && !math.IsNaN(sd) && !math.IsInf(sd, 0) {
-		p.Stddev = gen.NewOptFloat64(sd)
+	if m := meanOf(sum, n); !math.IsInf(m, 0) {
+		p.Mean = gen.NewOptFloat64(m)
+	}
+	if n > 1 {
+		if sd := stddevOf(sum, squares.result(), n); !math.IsInf(sd, 0) {
+			p.Stddev = gen.NewOptFloat64(sd)
+		}
 	}
 	sorted := slices.Clone(cells)
 	slices.SortStableFunc(sorted, func(a, b numCell) int { return cmpDec(a.d, b.d) })
@@ -129,17 +131,23 @@ func numberProfile(rows [][]string, c int, nulls nullSet, fence *num, outlierRow
 	return p
 }
 
+// meanOf and stddevOf round the exact mean and sample variance to float64 once, then take the square root
+// (contract/openapi.yaml profileColumns: the same floating point for the same column, whatever the row order).
 func meanOf(sum *num, n int) float64 {
-	f := new(big.Float).SetPrec(256).SetInt(&sum.c)
-	p := new(big.Float).SetPrec(256).SetInt(new(big.Int).Exp(ten, big.NewInt(int64(abs(sum.e))), nil))
-	if sum.e >= 0 {
-		f.Mul(f, p)
-	} else {
-		f.Quo(f, p)
-	}
-	f.Quo(f, new(big.Float).SetInt64(int64(n)))
-	x, _ := f.Float64()
-	return x
+	m := sum.rat()
+	m.Quo(m, new(big.Rat).SetInt64(int64(n)))
+	f, _ := m.Float64()
+	return f
+}
+
+func stddevOf(sum, squares *num, n int) float64 {
+	nn := new(big.Rat).SetInt64(int64(n))
+	v := new(big.Rat).Mul(nn, squares.rat())
+	s := sum.rat()
+	v.Sub(v, s.Mul(s, s))
+	v.Quo(v, new(big.Rat).SetInt64(int64(n)*int64(n-1)))
+	f, _ := v.Float64()
+	return math.Sqrt(f)
 }
 
 func abs(x int) int {

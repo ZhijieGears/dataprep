@@ -231,12 +231,23 @@ type summer struct {
 	total *num
 }
 
-func (s *summer) add(d dec) {
+func (s *summer) add(d dec) { s.addNum(d.num()) }
+
+func (s *summer) addNum(x *num) {
 	if s.total == nil {
-		s.total = d.num()
+		s.total = x
 		return
 	}
-	s.total = addNum(s.total, d.num())
+	s.total = addNum(s.total, x)
+}
+
+func (n *num) rat() *big.Rat {
+	r := new(big.Rat).SetInt(&n.c)
+	p := new(big.Int).Exp(ten, big.NewInt(int64(abs(n.e))), nil)
+	if n.e >= 0 {
+		return r.Mul(r, new(big.Rat).SetInt(p))
+	}
+	return r.Quo(r, new(big.Rat).SetInt(p))
 }
 
 func (s *summer) result() *num {

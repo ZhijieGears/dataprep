@@ -932,7 +932,7 @@ type NumberProfile struct {
 	Min         string     `json:"min"`
 	Max         string     `json:"max"`
 	Sum         string     `json:"sum"`
-	Mean        float64    `json:"mean"`
+	Mean        OptFloat64 `json:"mean"`
 	Stddev      OptFloat64 `json:"stddev"`
 	Q1          string     `json:"q1"`
 	Median      string     `json:"median"`
@@ -959,7 +959,7 @@ func (s *NumberProfile) GetSum() string {
 }
 
 // GetMean returns the value of Mean.
-func (s *NumberProfile) GetMean() float64 {
+func (s *NumberProfile) GetMean() OptFloat64 {
 	return s.Mean
 }
 
@@ -1019,7 +1019,7 @@ func (s *NumberProfile) SetSum(val string) {
 }
 
 // SetMean sets the value of Mean.
-func (s *NumberProfile) SetMean(val float64) {
+func (s *NumberProfile) SetMean(val OptFloat64) {
 	s.Mean = val
 }
 

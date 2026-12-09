@@ -774,6 +774,53 @@
    }
   },
   {
+   "note": "sum adds decimals exactly",
+   "problems": [],
+   "request": {
+    "aggregate": "sum",
+    "index": [],
+    "key": "k",
+    "table": {
+     "columns": [
+      "k",
+      "v"
+     ],
+     "rows": [
+      [
+       "a",
+       "0.1"
+      ],
+      [
+       "a",
+       "0.2"
+      ],
+      [
+       "b",
+       "9007199254740993"
+      ],
+      [
+       "b",
+       "1"
+      ]
+     ]
+    },
+    "value": "v"
+   },
+   "source": "reference",
+   "table": {
+    "columns": [
+     "a",
+     "b"
+    ],
+    "rows": [
+     [
+      "0.3",
+      "9007199254740994"
+     ]
+    ]
+   }
+  },
+  {
    "note": "no index: one row; custom nulls for the key",
    "problems": [
     {
