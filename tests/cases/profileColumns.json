@@ -1,0 +1,773 @@
+{
+ "cases": [
+  {
+   "columns": [
+    {
+     "count": 8,
+     "distinct": 8,
+     "duplicates": 0,
+     "max_length": 1,
+     "min_length": 1,
+     "name": "id",
+     "nulls": 0,
+     "numbers": {
+      "lower_fence": "-2.5",
+      "max": "8",
+      "mean": 4.5,
+      "median": "4.5",
+      "min": "1",
+      "outlier_rows": [],
+      "outliers": 0,
+      "q1": "2.75",
+      "q3": "6.25",
+      "stddev": 2.449489742783178,
+      "sum": "36",
+      "tolerance": 1e-12,
+      "upper_fence": "11.5"
+     },
+     "top": [
+      {
+       "count": 1,
+       "value": "1"
+      },
+      {
+       "count": 1,
+       "value": "2"
+      },
+      {
+       "count": 1,
+       "value": "3"
+      },
+      {
+       "count": 1,
+       "value": "4"
+      },
+      {
+       "count": 1,
+       "value": "5"
+      }
+     ],
+     "type": "integer"
+    },
+    {
+     "count": 7,
+     "distinct": 6,
+     "duplicates": 1,
+     "max_length": 4,
+     "min_length": 2,
+     "name": "amount",
+     "nulls": 1,
+     "numbers": {
+      "lower_fence": "7.125",
+      "max": "250",
+      "mean": 45.535714285714285,
+      "median": "12.5",
+      "min": "9.75",
+      "outlier_rows": [
+       6
+      ],
+      "outliers": 1,
+      "q1": "10.5",
+      "q3": "12.75",
+      "stddev": 90.16933474619533,
+      "sum": "318.75",
+      "tolerance": 1e-12,
+      "upper_fence": "16.125"
+     },
+     "top": [
+      {
+       "count": 2,
+       "value": "12.5"
+      },
+      {
+       "count": 1,
+       "value": "10"
+      },
+      {
+       "count": 1,
+       "value": "11"
+      },
+      {
+       "count": 1,
+       "value": "13"
+      },
+      {
+       "count": 1,
+       "value": "9.75"
+      }
+     ],
+     "type": "number"
+    },
+    {
+     "count": 7,
+     "distinct": 4,
+     "duplicates": 3,
+     "max_length": 5,
+     "min_length": 4,
+     "name": "city",
+     "nulls": 1,
+     "top": [
+      {
+       "count": 3,
+       "value": "Paris"
+      },
+      {
+       "count": 2,
+       "value": "Lima"
+      },
+      {
+       "count": 1,
+       "value": "Oslo"
+      },
+      {
+       "count": 1,
+       "value": "Quito"
+      }
+     ],
+     "type": "string"
+    }
+   ],
+   "note": "numbers with an outlier, nulls and duplicates",
+   "request": {
+    "table": {
+     "columns": [
+      "id",
+      "amount",
+      "city"
+     ],
+     "rows": [
+      [
+       "1",
+       "10",
+       "Paris"
+      ],
+      [
+       "2",
+       "12.5",
+       "Lima"
+      ],
+      [
+       "3",
+       "11",
+       "Paris"
+      ],
+      [
+       "4",
+       "",
+       "Oslo"
+      ],
+      [
+       "5",
+       "13",
+       "Paris"
+      ],
+      [
+       "6",
+       "9.75",
+       ""
+      ],
+      [
+       "7",
+       "250",
+       "Lima"
+      ],
+      [
+       "8",
+       "12.5",
+       "Quito"
+      ]
+     ]
+    }
+   },
+   "rows": 8,
+   "source": "reference"
+  },
+  {
+   "columns": [
+    {
+     "count": 6,
+     "distinct": 6,
+     "duplicates": 0,
+     "max_length": 2,
+     "min_length": 1,
+     "name": "n",
+     "nulls": 0,
+     "numbers": {
+      "lower_fence": "-3.75",
+      "max": "10",
+      "mean": 4.5,
+      "median": "3.5",
+      "min": "1",
+      "outlier_rows": [],
+      "outliers": 0,
+      "q1": "2.25",
+      "q3": "6.25",
+      "stddev": 3.391164991562634,
+      "sum": "27",
+      "tolerance": 1e-12,
+      "upper_fence": "12.25"
+     },
+     "top": [
+      {
+       "count": 1,
+       "value": "7"
+      },
+      {
+       "count": 1,
+       "value": "1"
+      },
+      {
+       "count": 1,
+       "value": "3"
+      },
+      {
+       "count": 1,
+       "value": "2"
+      },
+      {
+       "count": 1,
+       "value": "10"
+      }
+     ],
+     "type": "integer"
+    }
+   ],
+   "note": "integers; quartiles by linear interpolation",
+   "request": {
+    "table": {
+     "columns": [
+      "n"
+     ],
+     "rows": [
+      [
+       "7"
+      ],
+      [
+       "1"
+      ],
+      [
+       "3"
+      ],
+      [
+       "2"
+      ],
+      [
+       "10"
+      ],
+      [
+       "4"
+      ]
+     ]
+    }
+   },
+   "rows": 6,
+   "source": "reference"
+  },
+  {
+   "columns": [
+    {
+     "count": 1,
+     "distinct": 1,
+     "duplicates": 0,
+     "max_length": 2,
+     "min_length": 2,
+     "name": "n",
+     "nulls": 0,
+     "numbers": {
+      "lower_fence": "42",
+      "max": "42",
+      "mean": 42,
+      "median": "42",
+      "min": "42",
+      "outlier_rows": [],
+      "outliers": 0,
+      "q1": "42",
+      "q3": "42",
+      "sum": "42",
+      "tolerance": 1e-12,
+      "upper_fence": "42"
+     },
+     "top": [
+      {
+       "count": 1,
+       "value": "42"
+      }
+     ],
+     "type": "integer"
+    }
+   ],
+   "note": "one value: no standard deviation",
+   "request": {
+    "table": {
+     "columns": [
+      "n"
+     ],
+     "rows": [
+      [
+       "42"
+      ]
+     ]
+    }
+   },
+   "rows": 1,
+   "source": "reference"
+  },
+  {
+   "columns": [
+    {
+     "count": 0,
+     "distinct": 0,
+     "duplicates": 0,
+     "name": "e",
+     "nulls": 3,
+     "top": [],
+     "type": "empty"
+    },
+    {
+     "count": 3,
+     "distinct": 3,
+     "duplicates": 0,
+     "max_length": 5,
+     "min_length": 4,
+     "name": "b",
+     "nulls": 0,
+     "top": [
+      {
+       "count": 1,
+       "value": "true"
+      },
+      {
+       "count": 1,
+       "value": "false"
+      },
+      {
+       "count": 1,
+       "value": "TRUE"
+      }
+     ],
+     "type": "boolean"
+    }
+   ],
+   "note": "an empty column and a boolean column",
+   "request": {
+    "table": {
+     "columns": [
+      "e",
+      "b"
+     ],
+     "rows": [
+      [
+       "",
+       "true"
+      ],
+      [
+       "",
+       "false"
+      ],
+      [
+       "",
+       "TRUE"
+      ]
+     ]
+    }
+   },
+   "rows": 3,
+   "source": "reference"
+  },
+  {
+   "columns": [
+    {
+     "count": 7,
+     "distinct": 5,
+     "duplicates": 2,
+     "max_length": 3,
+     "min_length": 1,
+     "name": "w",
+     "nulls": 0,
+     "top": [
+      {
+       "count": 2,
+       "value": "b"
+      },
+      {
+       "count": 2,
+       "value": "a"
+      }
+     ],
+     "type": "string"
+    }
+   ],
+   "note": "top 2 with ties in the order of first appearance; lengths in code points",
+   "request": {
+    "table": {
+     "columns": [
+      "w"
+     ],
+     "rows": [
+      [
+       "b"
+      ],
+      [
+       "a"
+      ],
+      [
+       "ü"
+      ],
+      [
+       "a"
+      ],
+      [
+       "b"
+      ],
+      [
+       "ccc"
+      ],
+      [
+       "日本"
+      ]
+     ]
+    },
+    "top": 2
+   },
+   "rows": 7,
+   "source": "reference"
+  },
+  {
+   "columns": [
+    {
+     "count": 6,
+     "distinct": 6,
+     "duplicates": 0,
+     "max_length": 3,
+     "min_length": 2,
+     "name": "x",
+     "nulls": 2,
+     "numbers": {
+      "lower_fence": "-38.1875",
+      "max": "120",
+      "mean": 57.583333333333336,
+      "median": "65",
+      "min": "-5",
+      "outlier_rows": [],
+      "outliers": 0,
+      "q1": "7.875",
+      "q3": "100",
+      "stddev": 55.55215267356133,
+      "sum": "345.5",
+      "tolerance": 1e-12,
+      "upper_fence": "146.0625"
+     },
+     "top": [
+      {
+       "count": 1,
+       "value": "1e2"
+      },
+      {
+       "count": 1,
+       "value": "-5"
+      },
+      {
+       "count": 1,
+       "value": "+30"
+      },
+      {
+       "count": 1,
+       "value": "0.5"
+      },
+      {
+       "count": 1,
+       "value": "120"
+      }
+     ],
+     "type": "number"
+    }
+   ],
+   "note": "custom nulls and fence; exponents and signs",
+   "request": {
+    "fence": 0.5,
+    "nulls": [
+     "N/A",
+     "-"
+    ],
+    "table": {
+     "columns": [
+      "x"
+     ],
+     "rows": [
+      [
+       "1e2"
+      ],
+      [
+       "-5"
+      ],
+      [
+       "N/A"
+      ],
+      [
+       "+30"
+      ],
+      [
+       "0.5"
+      ],
+      [
+       "-"
+      ],
+      [
+       "120"
+      ],
+      [
+       "100"
+      ]
+     ]
+    }
+   },
+   "rows": 8,
+   "source": "reference"
+  },
+  {
+   "columns": [
+    {
+     "count": 7,
+     "distinct": 4,
+     "duplicates": 3,
+     "max_length": 4,
+     "min_length": 1,
+     "name": "x",
+     "nulls": 0,
+     "numbers": {
+      "lower_fence": "-73.25",
+      "max": "200",
+      "mean": 29.142857142857142,
+      "median": "1",
+      "min": "-100",
+      "outlier_rows": [
+       5,
+       6
+      ],
+      "outliers": 2,
+      "q1": "1",
+      "q3": "50.5",
+      "stddev": 94.92001645495814,
+      "sum": "204",
+      "tolerance": 1e-12,
+      "upper_fence": "124.75"
+     },
+     "top": [
+      {
+       "count": 4,
+       "value": "1"
+      },
+      {
+       "count": 1,
+       "value": "100"
+      },
+      {
+       "count": 1,
+       "value": "-100"
+      },
+      {
+       "count": 1,
+       "value": "200"
+      }
+     ],
+     "type": "integer"
+    }
+   ],
+   "note": "outlier_rows caps the rows listed, not the count",
+   "request": {
+    "outlier_rows": 2,
+    "table": {
+     "columns": [
+      "x"
+     ],
+     "rows": [
+      [
+       "1"
+      ],
+      [
+       "1"
+      ],
+      [
+       "1"
+      ],
+      [
+       "1"
+      ],
+      [
+       "100"
+      ],
+      [
+       "-100"
+      ],
+      [
+       "200"
+      ]
+     ]
+    }
+   },
+   "rows": 7,
+   "source": "reference"
+  },
+  {
+   "columns": [
+    {
+     "count": 2,
+     "distinct": 2,
+     "duplicates": 0,
+     "max_length": 10,
+     "min_length": 10,
+     "name": "d",
+     "nulls": 0,
+     "top": [
+      {
+       "count": 1,
+       "value": "2024-01-02"
+      },
+      {
+       "count": 1,
+       "value": "2023-05-06"
+      }
+     ],
+     "type": "date"
+    },
+    {
+     "count": 2,
+     "distinct": 2,
+     "duplicates": 0,
+     "max_length": 1,
+     "min_length": 1,
+     "name": "t",
+     "nulls": 0,
+     "top": [
+      {
+       "count": 1,
+       "value": "x"
+      },
+      {
+       "count": 1,
+       "value": "y"
+      }
+     ],
+     "type": "string"
+    }
+   ],
+   "note": "dates and text: no number profile",
+   "request": {
+    "table": {
+     "columns": [
+      "d",
+      "t"
+     ],
+     "rows": [
+      [
+       "2024-01-02",
+       "x"
+      ],
+      [
+       "2023-05-06",
+       "y"
+      ]
+     ]
+    }
+   },
+   "rows": 2,
+   "source": "reference"
+  },
+  {
+   "columns": [
+    {
+     "count": 0,
+     "distinct": 0,
+     "duplicates": 0,
+     "name": "a",
+     "nulls": 0,
+     "top": [],
+     "type": "empty"
+    }
+   ],
+   "note": "a table without rows",
+   "request": {
+    "table": {
+     "columns": [
+      "a"
+     ],
+     "rows": []
+    }
+   },
+   "rows": 0,
+   "source": "reference"
+  },
+  {
+   "columns": [
+    {
+     "count": 4,
+     "distinct": 4,
+     "duplicates": 0,
+     "max_length": 4,
+     "min_length": 1,
+     "name": "x",
+     "nulls": 0,
+     "numbers": {
+      "lower_fence": "-2",
+      "max": "3.00",
+      "mean": 2,
+      "median": "2",
+      "min": "1.0",
+      "outlier_rows": [],
+      "outliers": 0,
+      "q1": "1",
+      "q3": "3",
+      "stddev": 1.1547005383792515,
+      "sum": "8",
+      "tolerance": 1e-12,
+      "upper_fence": "6"
+     },
+     "top": [
+      {
+       "count": 1,
+       "value": "1.0"
+      },
+      {
+       "count": 1,
+       "value": "1"
+      },
+      {
+       "count": 1,
+       "value": "3.00"
+      },
+      {
+       "count": 1,
+       "value": "3"
+      }
+     ],
+     "type": "number"
+    }
+   ],
+   "note": "min and max keep the text of the first equal cell",
+   "request": {
+    "table": {
+     "columns": [
+      "x"
+     ],
+     "rows": [
+      [
+       "1.0"
+      ],
+      [
+       "1"
+      ],
+      [
+       "3.00"
+      ],
+      [
+       "3"
+      ]
+     ]
+    }
+   },
+   "rows": 4,
+   "source": "reference"
+  }
+ ],
+ "operation": "profileColumns"
+}

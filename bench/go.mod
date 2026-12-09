@@ -11,6 +11,8 @@ require (
 )
 
 require (
+	github.com/ZhijieGears/calendar v0.13.0 // indirect
+	github.com/ZhijieGears/quantity v0.2.0 // indirect
 	github.com/cespare/xxhash/v2 v2.3.0 // indirect
 	github.com/dlclark/regexp2/v2 v2.13.3 // indirect
 	github.com/fatih/color v1.19.0 // indirect

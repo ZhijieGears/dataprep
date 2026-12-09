@@ -1,0 +1,569 @@
+{
+ "cases": [
+  {
+   "note": "append: columns united in the order first seen",
+   "problems": [],
+   "request": {
+    "mode": "append",
+    "tables": [
+     {
+      "columns": [
+       "id",
+       "name"
+      ],
+      "rows": [
+       [
+        "1",
+        "Ana"
+       ],
+       [
+        "2",
+        "Bo"
+       ],
+       [
+        "3",
+        "Cy"
+       ]
+      ]
+     },
+     {
+      "columns": [
+       "name",
+       "id",
+       "city"
+      ],
+      "rows": [
+       [
+        "Di",
+        "4",
+        "Lima"
+       ]
+      ]
+     }
+    ]
+   },
+   "source": "reference",
+   "table": {
+    "columns": [
+     "id",
+     "name",
+     "city"
+    ],
+    "rows": [
+     [
+      "1",
+      "Ana",
+      ""
+     ],
+     [
+      "2",
+      "Bo",
+      ""
+     ],
+     [
+      "3",
+      "Cy",
+      ""
+     ],
+     [
+      "4",
+      "Di",
+      "Lima"
+     ]
+    ]
+   }
+  },
+  {
+   "note": "append: the same columns in another order",
+   "problems": [],
+   "request": {
+    "columns": "same",
+    "mode": "append",
+    "tables": [
+     {
+      "columns": [
+       "id",
+       "name"
+      ],
+      "rows": [
+       [
+        "1",
+        "Ana"
+       ],
+       [
+        "2",
+        "Bo"
+       ],
+       [
+        "3",
+        "Cy"
+       ]
+      ]
+     },
+     {
+      "columns": [
+       "name",
+       "id"
+      ],
+      "rows": [
+       [
+        "Di",
+        "4"
+       ]
+      ]
+     }
+    ]
+   },
+   "source": "reference",
+   "table": {
+    "columns": [
+     "id",
+     "name"
+    ],
+    "rows": [
+     [
+      "1",
+      "Ana"
+     ],
+     [
+      "2",
+      "Bo"
+     ],
+     [
+      "3",
+      "Cy"
+     ],
+     [
+      "4",
+      "Di"
+     ]
+    ]
+   }
+  },
+  {
+   "note": "append: one table",
+   "problems": [],
+   "request": {
+    "mode": "append",
+    "tables": [
+     {
+      "columns": [
+       "id",
+       "name"
+      ],
+      "rows": [
+       [
+        "1",
+        "Ana"
+       ],
+       [
+        "2",
+        "Bo"
+       ],
+       [
+        "3",
+        "Cy"
+       ]
+      ]
+     }
+    ]
+   },
+   "source": "reference",
+   "table": {
+    "columns": [
+     "id",
+     "name"
+    ],
+    "rows": [
+     [
+      "1",
+      "Ana"
+     ],
+     [
+      "2",
+      "Bo"
+     ],
+     [
+      "3",
+      "Cy"
+     ]
+    ]
+   }
+  },
+  {
+   "note": "join inner: one to many",
+   "problems": [],
+   "request": {
+    "keys": [
+     "id"
+    ],
+    "mode": "join",
+    "tables": [
+     {
+      "columns": [
+       "id",
+       "name"
+      ],
+      "rows": [
+       [
+        "1",
+        "Ana"
+       ],
+       [
+        "2",
+        "Bo"
+       ],
+       [
+        "3",
+        "Cy"
+       ]
+      ]
+     },
+     {
+      "columns": [
+       "id",
+       "city"
+      ],
+      "rows": [
+       [
+        "2",
+        "Paris"
+       ],
+       [
+        "1",
+        "Oslo"
+       ],
+       [
+        "2",
+        "Lyon"
+       ],
+       [
+        "9",
+        "Rome"
+       ]
+      ]
+     }
+    ]
+   },
+   "source": "reference",
+   "table": {
+    "columns": [
+     "id",
+     "name",
+     "city"
+    ],
+    "rows": [
+     [
+      "1",
+      "Ana",
+      "Oslo"
+     ],
+     [
+      "2",
+      "Bo",
+      "Paris"
+     ],
+     [
+      "2",
+      "Bo",
+      "Lyon"
+     ]
+    ]
+   }
+  },
+  {
+   "note": "join left: one to many",
+   "problems": [],
+   "request": {
+    "how": "left",
+    "keys": [
+     "id"
+    ],
+    "mode": "join",
+    "tables": [
+     {
+      "columns": [
+       "id",
+       "name"
+      ],
+      "rows": [
+       [
+        "1",
+        "Ana"
+       ],
+       [
+        "2",
+        "Bo"
+       ],
+       [
+        "3",
+        "Cy"
+       ]
+      ]
+     },
+     {
+      "columns": [
+       "id",
+       "city"
+      ],
+      "rows": [
+       [
+        "2",
+        "Paris"
+       ],
+       [
+        "1",
+        "Oslo"
+       ],
+       [
+        "2",
+        "Lyon"
+       ],
+       [
+        "9",
+        "Rome"
+       ]
+      ]
+     }
+    ]
+   },
+   "source": "reference",
+   "table": {
+    "columns": [
+     "id",
+     "name",
+     "city"
+    ],
+    "rows": [
+     [
+      "1",
+      "Ana",
+      "Oslo"
+     ],
+     [
+      "2",
+      "Bo",
+      "Paris"
+     ],
+     [
+      "2",
+      "Bo",
+      "Lyon"
+     ],
+     [
+      "3",
+      "Cy",
+      ""
+     ]
+    ]
+   }
+  },
+  {
+   "note": "join full: one to many",
+   "problems": [],
+   "request": {
+    "how": "full",
+    "keys": [
+     "id"
+    ],
+    "mode": "join",
+    "tables": [
+     {
+      "columns": [
+       "id",
+       "name"
+      ],
+      "rows": [
+       [
+        "1",
+        "Ana"
+       ],
+       [
+        "2",
+        "Bo"
+       ],
+       [
+        "3",
+        "Cy"
+       ]
+      ]
+     },
+     {
+      "columns": [
+       "id",
+       "city"
+      ],
+      "rows": [
+       [
+        "2",
+        "Paris"
+       ],
+       [
+        "1",
+        "Oslo"
+       ],
+       [
+        "2",
+        "Lyon"
+       ],
+       [
+        "9",
+        "Rome"
+       ]
+      ]
+     }
+    ]
+   },
+   "source": "reference",
+   "table": {
+    "columns": [
+     "id",
+     "name",
+     "city"
+    ],
+    "rows": [
+     [
+      "1",
+      "Ana",
+      "Oslo"
+     ],
+     [
+      "2",
+      "Bo",
+      "Paris"
+     ],
+     [
+      "2",
+      "Bo",
+      "Lyon"
+     ],
+     [
+      "3",
+      "Cy",
+      ""
+     ],
+     [
+      "9",
+      "",
+      "Rome"
+     ]
+    ]
+   }
+  },
+  {
+   "note": "join full of three tables, left to right",
+   "problems": [],
+   "request": {
+    "how": "full",
+    "keys": [
+     "id"
+    ],
+    "mode": "join",
+    "tables": [
+     {
+      "columns": [
+       "id",
+       "name"
+      ],
+      "rows": [
+       [
+        "1",
+        "Ana"
+       ],
+       [
+        "2",
+        "Bo"
+       ],
+       [
+        "3",
+        "Cy"
+       ]
+      ]
+     },
+     {
+      "columns": [
+       "id",
+       "city"
+      ],
+      "rows": [
+       [
+        "2",
+        "Paris"
+       ],
+       [
+        "1",
+        "Oslo"
+       ],
+       [
+        "2",
+        "Lyon"
+       ],
+       [
+        "9",
+        "Rome"
+       ]
+      ]
+     },
+     {
+      "columns": [
+       "id",
+       "score"
+      ],
+      "rows": [
+       [
+        "1",
+        "5"
+       ],
+       [
+        "9",
+        "7"
+       ]
+      ]
+     }
+    ]
+   },
+   "source": "reference",
+   "table": {
+    "columns": [
+     "id",
+     "name",
+     "city",
+     "score"
+    ],
+    "rows": [
+     [
+      "1",
+      "Ana",
+      "Oslo",
+      "5"
+     ],
+     [
+      "2",
+      "Bo",
+      "Paris",
+      ""
+     ],
+     [
+      "2",
+      "Bo",
+      "Lyon",
+      ""
+     ],
+     [
+      "3",
+      "Cy",
+      "",
+      ""
+     ],
+     [
+      "9",
+      "",
+      "Rome",
+      "7"
+     ]
+    ]
+   }
+  }
+ ],
+ "operation": "mergeTables"
+}

@@ -1,0 +1,830 @@
+{
+ "cases": [
+  {
+   "note": "aggregate none; two index columns; missing combinations get fill",
+   "problems": [
+    {
+     "code": "duplicate",
+     "column": "sales",
+     "first_row": 0,
+     "row": 3,
+     "value": "3.5"
+    },
+    {
+     "code": "empty_key",
+     "column": "month",
+     "row": 5,
+     "value": ""
+    },
+    {
+     "code": "duplicate",
+     "column": "sales",
+     "first_row": 4,
+     "row": 6,
+     "value": ""
+    }
+   ],
+   "request": {
+    "fill": "-",
+    "index": [
+     "region",
+     "year"
+    ],
+    "key": "month",
+    "table": {
+     "columns": [
+      "region",
+      "year",
+      "month",
+      "sales"
+     ],
+     "rows": [
+      [
+       "N",
+       "2024",
+       "Jan",
+       "10"
+      ],
+      [
+       "N",
+       "2024",
+       "Feb",
+       "12"
+      ],
+      [
+       "S",
+       "2024",
+       "Jan",
+       "7"
+      ],
+      [
+       "N",
+       "2024",
+       "Jan",
+       "3.5"
+      ],
+      [
+       "S",
+       "2025",
+       "Mar",
+       "x"
+      ],
+      [
+       "S",
+       "2024",
+       "",
+       "1"
+      ],
+      [
+       "S",
+       "2025",
+       "Mar",
+       ""
+      ]
+     ]
+    },
+    "value": "sales"
+   },
+   "source": "reference",
+   "table": {
+    "columns": [
+     "region",
+     "year",
+     "Jan",
+     "Feb",
+     "Mar"
+    ],
+    "rows": [
+     [
+      "N",
+      "2024",
+      "10",
+      "12",
+      "-"
+     ],
+     [
+      "S",
+      "2024",
+      "7",
+      "-",
+      "-"
+     ],
+     [
+      "S",
+      "2025",
+      "-",
+      "-",
+      "x"
+     ]
+    ]
+   }
+  },
+  {
+   "note": "aggregate first; two index columns; missing combinations get fill",
+   "problems": [
+    {
+     "code": "empty_key",
+     "column": "month",
+     "row": 5,
+     "value": ""
+    }
+   ],
+   "request": {
+    "aggregate": "first",
+    "fill": "-",
+    "index": [
+     "region",
+     "year"
+    ],
+    "key": "month",
+    "table": {
+     "columns": [
+      "region",
+      "year",
+      "month",
+      "sales"
+     ],
+     "rows": [
+      [
+       "N",
+       "2024",
+       "Jan",
+       "10"
+      ],
+      [
+       "N",
+       "2024",
+       "Feb",
+       "12"
+      ],
+      [
+       "S",
+       "2024",
+       "Jan",
+       "7"
+      ],
+      [
+       "N",
+       "2024",
+       "Jan",
+       "3.5"
+      ],
+      [
+       "S",
+       "2025",
+       "Mar",
+       "x"
+      ],
+      [
+       "S",
+       "2024",
+       "",
+       "1"
+      ],
+      [
+       "S",
+       "2025",
+       "Mar",
+       ""
+      ]
+     ]
+    },
+    "value": "sales"
+   },
+   "source": "reference",
+   "table": {
+    "columns": [
+     "region",
+     "year",
+     "Jan",
+     "Feb",
+     "Mar"
+    ],
+    "rows": [
+     [
+      "N",
+      "2024",
+      "10",
+      "12",
+      "-"
+     ],
+     [
+      "S",
+      "2024",
+      "7",
+      "-",
+      "-"
+     ],
+     [
+      "S",
+      "2025",
+      "-",
+      "-",
+      "x"
+     ]
+    ]
+   }
+  },
+  {
+   "note": "aggregate last; two index columns; missing combinations get fill",
+   "problems": [
+    {
+     "code": "empty_key",
+     "column": "month",
+     "row": 5,
+     "value": ""
+    }
+   ],
+   "request": {
+    "aggregate": "last",
+    "fill": "-",
+    "index": [
+     "region",
+     "year"
+    ],
+    "key": "month",
+    "table": {
+     "columns": [
+      "region",
+      "year",
+      "month",
+      "sales"
+     ],
+     "rows": [
+      [
+       "N",
+       "2024",
+       "Jan",
+       "10"
+      ],
+      [
+       "N",
+       "2024",
+       "Feb",
+       "12"
+      ],
+      [
+       "S",
+       "2024",
+       "Jan",
+       "7"
+      ],
+      [
+       "N",
+       "2024",
+       "Jan",
+       "3.5"
+      ],
+      [
+       "S",
+       "2025",
+       "Mar",
+       "x"
+      ],
+      [
+       "S",
+       "2024",
+       "",
+       "1"
+      ],
+      [
+       "S",
+       "2025",
+       "Mar",
+       ""
+      ]
+     ]
+    },
+    "value": "sales"
+   },
+   "source": "reference",
+   "table": {
+    "columns": [
+     "region",
+     "year",
+     "Jan",
+     "Feb",
+     "Mar"
+    ],
+    "rows": [
+     [
+      "N",
+      "2024",
+      "3.5",
+      "12",
+      "-"
+     ],
+     [
+      "S",
+      "2024",
+      "7",
+      "-",
+      "-"
+     ],
+     [
+      "S",
+      "2025",
+      "-",
+      "-",
+      ""
+     ]
+    ]
+   }
+  },
+  {
+   "note": "aggregate count; two index columns; missing combinations get fill",
+   "problems": [
+    {
+     "code": "empty_key",
+     "column": "month",
+     "row": 5,
+     "value": ""
+    }
+   ],
+   "request": {
+    "aggregate": "count",
+    "fill": "-",
+    "index": [
+     "region",
+     "year"
+    ],
+    "key": "month",
+    "table": {
+     "columns": [
+      "region",
+      "year",
+      "month",
+      "sales"
+     ],
+     "rows": [
+      [
+       "N",
+       "2024",
+       "Jan",
+       "10"
+      ],
+      [
+       "N",
+       "2024",
+       "Feb",
+       "12"
+      ],
+      [
+       "S",
+       "2024",
+       "Jan",
+       "7"
+      ],
+      [
+       "N",
+       "2024",
+       "Jan",
+       "3.5"
+      ],
+      [
+       "S",
+       "2025",
+       "Mar",
+       "x"
+      ],
+      [
+       "S",
+       "2024",
+       "",
+       "1"
+      ],
+      [
+       "S",
+       "2025",
+       "Mar",
+       ""
+      ]
+     ]
+    },
+    "value": "sales"
+   },
+   "source": "reference",
+   "table": {
+    "columns": [
+     "region",
+     "year",
+     "Jan",
+     "Feb",
+     "Mar"
+    ],
+    "rows": [
+     [
+      "N",
+      "2024",
+      "2",
+      "1",
+      "-"
+     ],
+     [
+      "S",
+      "2024",
+      "1",
+      "-",
+      "-"
+     ],
+     [
+      "S",
+      "2025",
+      "-",
+      "-",
+      "1"
+     ]
+    ]
+   }
+  },
+  {
+   "note": "aggregate sum; two index columns; missing combinations get fill",
+   "problems": [
+    {
+     "code": "not_a_number",
+     "column": "sales",
+     "row": 4,
+     "value": "x"
+    },
+    {
+     "code": "empty_key",
+     "column": "month",
+     "row": 5,
+     "value": ""
+    }
+   ],
+   "request": {
+    "aggregate": "sum",
+    "fill": "-",
+    "index": [
+     "region",
+     "year"
+    ],
+    "key": "month",
+    "table": {
+     "columns": [
+      "region",
+      "year",
+      "month",
+      "sales"
+     ],
+     "rows": [
+      [
+       "N",
+       "2024",
+       "Jan",
+       "10"
+      ],
+      [
+       "N",
+       "2024",
+       "Feb",
+       "12"
+      ],
+      [
+       "S",
+       "2024",
+       "Jan",
+       "7"
+      ],
+      [
+       "N",
+       "2024",
+       "Jan",
+       "3.5"
+      ],
+      [
+       "S",
+       "2025",
+       "Mar",
+       "x"
+      ],
+      [
+       "S",
+       "2024",
+       "",
+       "1"
+      ],
+      [
+       "S",
+       "2025",
+       "Mar",
+       ""
+      ]
+     ]
+    },
+    "value": "sales"
+   },
+   "source": "reference",
+   "table": {
+    "columns": [
+     "region",
+     "year",
+     "Jan",
+     "Feb",
+     "Mar"
+    ],
+    "rows": [
+     [
+      "N",
+      "2024",
+      "13.5",
+      "12",
+      "-"
+     ],
+     [
+      "S",
+      "2024",
+      "7",
+      "-",
+      "-"
+     ],
+     [
+      "S",
+      "2025",
+      "-",
+      "-",
+      "-"
+     ]
+    ]
+   }
+  },
+  {
+   "note": "aggregate min; two index columns; missing combinations get fill",
+   "problems": [
+    {
+     "code": "not_a_number",
+     "column": "sales",
+     "row": 4,
+     "value": "x"
+    },
+    {
+     "code": "empty_key",
+     "column": "month",
+     "row": 5,
+     "value": ""
+    }
+   ],
+   "request": {
+    "aggregate": "min",
+    "fill": "-",
+    "index": [
+     "region",
+     "year"
+    ],
+    "key": "month",
+    "table": {
+     "columns": [
+      "region",
+      "year",
+      "month",
+      "sales"
+     ],
+     "rows": [
+      [
+       "N",
+       "2024",
+       "Jan",
+       "10"
+      ],
+      [
+       "N",
+       "2024",
+       "Feb",
+       "12"
+      ],
+      [
+       "S",
+       "2024",
+       "Jan",
+       "7"
+      ],
+      [
+       "N",
+       "2024",
+       "Jan",
+       "3.5"
+      ],
+      [
+       "S",
+       "2025",
+       "Mar",
+       "x"
+      ],
+      [
+       "S",
+       "2024",
+       "",
+       "1"
+      ],
+      [
+       "S",
+       "2025",
+       "Mar",
+       ""
+      ]
+     ]
+    },
+    "value": "sales"
+   },
+   "source": "reference",
+   "table": {
+    "columns": [
+     "region",
+     "year",
+     "Jan",
+     "Feb",
+     "Mar"
+    ],
+    "rows": [
+     [
+      "N",
+      "2024",
+      "3.5",
+      "12",
+      "-"
+     ],
+     [
+      "S",
+      "2024",
+      "7",
+      "-",
+      "-"
+     ],
+     [
+      "S",
+      "2025",
+      "-",
+      "-",
+      "-"
+     ]
+    ]
+   }
+  },
+  {
+   "note": "aggregate max; two index columns; missing combinations get fill",
+   "problems": [
+    {
+     "code": "not_a_number",
+     "column": "sales",
+     "row": 4,
+     "value": "x"
+    },
+    {
+     "code": "empty_key",
+     "column": "month",
+     "row": 5,
+     "value": ""
+    }
+   ],
+   "request": {
+    "aggregate": "max",
+    "fill": "-",
+    "index": [
+     "region",
+     "year"
+    ],
+    "key": "month",
+    "table": {
+     "columns": [
+      "region",
+      "year",
+      "month",
+      "sales"
+     ],
+     "rows": [
+      [
+       "N",
+       "2024",
+       "Jan",
+       "10"
+      ],
+      [
+       "N",
+       "2024",
+       "Feb",
+       "12"
+      ],
+      [
+       "S",
+       "2024",
+       "Jan",
+       "7"
+      ],
+      [
+       "N",
+       "2024",
+       "Jan",
+       "3.5"
+      ],
+      [
+       "S",
+       "2025",
+       "Mar",
+       "x"
+      ],
+      [
+       "S",
+       "2024",
+       "",
+       "1"
+      ],
+      [
+       "S",
+       "2025",
+       "Mar",
+       ""
+      ]
+     ]
+    },
+    "value": "sales"
+   },
+   "source": "reference",
+   "table": {
+    "columns": [
+     "region",
+     "year",
+     "Jan",
+     "Feb",
+     "Mar"
+    ],
+    "rows": [
+     [
+      "N",
+      "2024",
+      "10",
+      "12",
+      "-"
+     ],
+     [
+      "S",
+      "2024",
+      "7",
+      "-",
+      "-"
+     ],
+     [
+      "S",
+      "2025",
+      "-",
+      "-",
+      "-"
+     ]
+    ]
+   }
+  },
+  {
+   "note": "no index: one row; custom nulls for the key",
+   "problems": [
+    {
+     "code": "empty_key",
+     "column": "k",
+     "row": 1,
+     "value": "NA"
+    }
+   ],
+   "request": {
+    "index": [],
+    "key": "k",
+    "nulls": [
+     "NA"
+    ],
+    "table": {
+     "columns": [
+      "k",
+      "v"
+     ],
+     "rows": [
+      [
+       "a",
+       "1"
+      ],
+      [
+       "NA",
+       "2"
+      ],
+      [
+       "b",
+       "3"
+      ]
+     ]
+    },
+    "value": "v"
+   },
+   "source": "reference",
+   "table": {
+    "columns": [
+     "a",
+     "b"
+    ],
+    "rows": [
+     [
+      "1",
+      "3"
+     ]
+    ]
+   }
+  }
+ ],
+ "operation": "pivotTable"
+}

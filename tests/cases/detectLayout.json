@@ -1,0 +1,990 @@
+{
+ "cases": [
+  {
+   "blank_rows": [],
+   "columns": [
+    {
+     "index": 0,
+     "mismatches": 0,
+     "name": "id",
+     "nulls": 0,
+     "type": "integer"
+    },
+    {
+     "index": 1,
+     "mismatches": 0,
+     "name": "name",
+     "nulls": 0,
+     "type": "string"
+    },
+    {
+     "index": 2,
+     "mismatches": 0,
+     "name": "price",
+     "nulls": 0,
+     "type": "number"
+    },
+    {
+     "index": 3,
+     "mismatches": 0,
+     "name": "since",
+     "nulls": 0,
+     "type": "date"
+    },
+    {
+     "index": 4,
+     "mismatches": 0,
+     "name": "active",
+     "nulls": 0,
+     "type": "boolean"
+    },
+    {
+     "index": 5,
+     "mismatches": 0,
+     "name": "updated",
+     "nulls": 0,
+     "type": "datetime"
+    },
+    {
+     "index": 6,
+     "mismatches": 0,
+     "name": "opens",
+     "nulls": 0,
+     "type": "time"
+    }
+   ],
+   "data_end": 4,
+   "data_start": 1,
+   "header_rows": [
+    0
+   ],
+   "note": "clean table: header on the first row, typed columns",
+   "request": {
+    "rows": [
+     [
+      "id",
+      "name",
+      "price",
+      "since",
+      "active",
+      "updated",
+      "opens"
+     ],
+     [
+      "1",
+      "Ana",
+      "12.50",
+      "2024-01-05",
+      "true",
+      "2024-01-05T10:00:00Z",
+      "09:00:00"
+     ],
+     [
+      "2",
+      "Bo",
+      "3",
+      "2023-12-31",
+      "FALSE",
+      "2024-02-01 08:30:00",
+      "08:30:00"
+     ],
+     [
+      "3",
+      "Cy",
+      "1e3",
+      "2020-02-29",
+      "True",
+      "2024-03-01T00:00:00.5+01:00",
+      "18:00:00Z"
+     ]
+    ]
+   },
+   "source": "reference",
+   "total_rows": []
+  },
+  {
+   "blank_rows": [],
+   "columns": [
+    {
+     "index": 0,
+     "mismatches": 0,
+     "name": "Region",
+     "nulls": 0,
+     "type": "string"
+    },
+    {
+     "index": 1,
+     "mismatches": 0,
+     "name": "Units",
+     "nulls": 1,
+     "type": "integer"
+    },
+    {
+     "index": 2,
+     "mismatches": 0,
+     "name": "Revenue",
+     "nulls": 0,
+     "type": "number"
+    }
+   ],
+   "data_end": 6,
+   "data_start": 3,
+   "header_rows": [
+    2
+   ],
+   "note": "title, blank row, header, data, blank row and a note",
+   "request": {
+    "rows": [
+     [
+      "Quarterly sales 2024"
+     ],
+     [
+      "",
+      "",
+      ""
+     ],
+     [
+      "Region",
+      "Units",
+      "Revenue"
+     ],
+     [
+      "North",
+      "10",
+      "120.5"
+     ],
+     [
+      "South",
+      "7",
+      "80"
+     ],
+     [
+      "East",
+      "",
+      "15.25"
+     ],
+     [],
+     [
+      "Prepared by finance",
+      ""
+     ]
+    ]
+   },
+   "source": "reference",
+   "total_rows": []
+  },
+  {
+   "blank_rows": [],
+   "columns": [
+    {
+     "index": 0,
+     "mismatches": 0,
+     "name": "column_1",
+     "nulls": 0,
+     "type": "integer"
+    },
+    {
+     "index": 1,
+     "mismatches": 0,
+     "name": "column_2",
+     "nulls": 0,
+     "type": "date"
+    },
+    {
+     "index": 2,
+     "mismatches": 0,
+     "name": "column_3",
+     "nulls": 0,
+     "type": "number"
+    }
+   ],
+   "data_end": 3,
+   "data_start": 0,
+   "header_rows": [],
+   "note": "no header: the first row reads as its columns' types",
+   "request": {
+    "rows": [
+     [
+      "1",
+      "2024-01-01",
+      "4.5"
+     ],
+     [
+      "2",
+      "2024-01-02",
+      "3"
+     ],
+     [
+      "3",
+      "2024-01-03",
+      "7.25"
+     ]
+    ]
+   },
+   "source": "reference",
+   "total_rows": []
+  },
+  {
+   "blank_rows": [],
+   "columns": [
+    {
+     "index": 0,
+     "mismatches": 0,
+     "name": "Item",
+     "nulls": 0,
+     "type": "string"
+    },
+    {
+     "index": 1,
+     "mismatches": 0,
+     "name": "Weight Gross",
+     "nulls": 0,
+     "type": "number"
+    },
+    {
+     "index": 2,
+     "mismatches": 0,
+     "name": "Weight Net",
+     "nulls": 0,
+     "type": "number"
+    },
+    {
+     "index": 3,
+     "mismatches": 0,
+     "name": "Price Excl. tax",
+     "nulls": 0,
+     "type": "integer"
+    },
+    {
+     "index": 4,
+     "mismatches": 0,
+     "name": "Price Incl. tax",
+     "nulls": 0,
+     "type": "number"
+    }
+   ],
+   "data_end": 4,
+   "data_start": 2,
+   "header_rows": [
+    0,
+    1
+   ],
+   "note": "header of two rows: group labels carried over their columns",
+   "request": {
+    "rows": [
+     [
+      "Item",
+      "Weight",
+      "",
+      "Price",
+      ""
+     ],
+     [
+      "",
+      "Gross",
+      "Net",
+      "Excl. tax",
+      "Incl. tax"
+     ],
+     [
+      "Bolt",
+      "1.2",
+      "1.0",
+      "3",
+      "3.63"
+     ],
+     [
+      "Nut",
+      "0.4",
+      "0.3",
+      "1",
+      "1.21"
+     ]
+    ]
+   },
+   "source": "reference",
+   "total_rows": []
+  },
+  {
+   "blank_rows": [],
+   "columns": [
+    {
+     "index": 0,
+     "mismatches": 0,
+     "name": "Item",
+     "nulls": 0,
+     "type": "string"
+    },
+    {
+     "index": 1,
+     "mismatches": 0,
+     "name": "Weight / Gross",
+     "nulls": 0,
+     "type": "number"
+    },
+    {
+     "index": 2,
+     "mismatches": 0,
+     "name": "Weight / Net",
+     "nulls": 0,
+     "type": "number"
+    },
+    {
+     "index": 3,
+     "mismatches": 0,
+     "name": "Price / Excl. tax",
+     "nulls": 0,
+     "type": "integer"
+    },
+    {
+     "index": 4,
+     "mismatches": 0,
+     "name": "Price / Incl. tax",
+     "nulls": 0,
+     "type": "number"
+    }
+   ],
+   "data_end": 5,
+   "data_start": 4,
+   "header_rows": [
+    2,
+    3
+   ],
+   "note": "header of two rows joined by a given separator",
+   "request": {
+    "join": " / ",
+    "rows": [
+     [
+      "Report"
+     ],
+     [],
+     [
+      "Item",
+      "Weight",
+      "",
+      "Price",
+      ""
+     ],
+     [
+      "",
+      "Gross",
+      "Net",
+      "Excl. tax",
+      "Incl. tax"
+     ],
+     [
+      "Bolt",
+      "1.2",
+      "1.0",
+      "3",
+      "3.63"
+     ]
+    ]
+   },
+   "source": "reference",
+   "total_rows": []
+  },
+  {
+   "blank_rows": [],
+   "columns": [
+    {
+     "index": 0,
+     "mismatches": 0,
+     "name": "Item",
+     "nulls": 0,
+     "type": "string"
+    },
+    {
+     "index": 1,
+     "mismatches": 0,
+     "name": "Qty",
+     "nulls": 0,
+     "type": "integer"
+    },
+    {
+     "index": 2,
+     "mismatches": 0,
+     "name": "Amount",
+     "nulls": 0,
+     "type": "number"
+    }
+   ],
+   "data_end": 5,
+   "data_start": 1,
+   "header_rows": [
+    0
+   ],
+   "note": "a total row equal to the sums above is not data",
+   "request": {
+    "rows": [
+     [
+      "Item",
+      "Qty",
+      "Amount"
+     ],
+     [
+      "A",
+      "1",
+      "10.5"
+     ],
+     [
+      "B",
+      "2",
+      "20"
+     ],
+     [
+      "C",
+      "3",
+      "30.25"
+     ],
+     [
+      "Total",
+      "6",
+      "60.75"
+     ]
+    ]
+   },
+   "source": "reference",
+   "total_rows": [
+    4
+   ]
+  },
+  {
+   "blank_rows": [
+    4
+   ],
+   "columns": [
+    {
+     "index": 0,
+     "mismatches": 0,
+     "name": "Item",
+     "nulls": 0,
+     "type": "string"
+    },
+    {
+     "index": 1,
+     "mismatches": 0,
+     "name": "Qty",
+     "nulls": 0,
+     "type": "integer"
+    }
+   ],
+   "data_end": 8,
+   "data_start": 1,
+   "header_rows": [
+    0
+   ],
+   "note": "subtotals of sections and a last row that is not a total",
+   "request": {
+    "rows": [
+     [
+      "Item",
+      "Qty"
+     ],
+     [
+      "A",
+      "1"
+     ],
+     [
+      "B",
+      "2"
+     ],
+     [
+      "Subtotal",
+      "3"
+     ],
+     [],
+     [
+      "C",
+      "4"
+     ],
+     [
+      "D",
+      "5"
+     ],
+     [
+      "E",
+      "6"
+     ]
+    ]
+   },
+   "source": "reference",
+   "total_rows": [
+    3
+   ]
+  },
+  {
+   "blank_rows": [
+    4
+   ],
+   "columns": [
+    {
+     "index": 0,
+     "mismatches": 0,
+     "name": "code",
+     "nulls": 0,
+     "type": "string"
+    },
+    {
+     "index": 1,
+     "mismatch_rows": [
+      3
+     ],
+     "mismatches": 1,
+     "name": "value",
+     "nulls": 0,
+     "type": "integer"
+    }
+   ],
+   "data_end": 12,
+   "data_start": 1,
+   "header_rows": [
+    0
+   ],
+   "note": "blank rows inside the data; threshold below 1 keeps a stray text in a number column",
+   "request": {
+    "rows": [
+     [
+      "code",
+      "value"
+     ],
+     [
+      "a",
+      "1"
+     ],
+     [
+      "b",
+      "2"
+     ],
+     [
+      "c",
+      "n/a"
+     ],
+     [
+      " ",
+      ""
+     ],
+     [
+      "d",
+      "4"
+     ],
+     [
+      "e",
+      "5"
+     ],
+     [
+      "f",
+      "6"
+     ],
+     [
+      "g",
+      "7"
+     ],
+     [
+      "h",
+      "8"
+     ],
+     [
+      "i",
+      "9"
+     ],
+     [
+      "j",
+      "10"
+     ]
+    ],
+    "threshold": 0.9
+   },
+   "source": "reference",
+   "total_rows": []
+  },
+  {
+   "blank_rows": [],
+   "columns": [
+    {
+     "index": 0,
+     "mismatches": 0,
+     "name": "code",
+     "nulls": 0,
+     "type": "string"
+    },
+    {
+     "index": 1,
+     "mismatches": 0,
+     "name": "value",
+     "nulls": 0,
+     "type": "string"
+    }
+   ],
+   "data_end": 5,
+   "data_start": 1,
+   "header_rows": [
+    0
+   ],
+   "note": "the same at threshold 1: the column is string",
+   "request": {
+    "rows": [
+     [
+      "code",
+      "value"
+     ],
+     [
+      "a",
+      "1"
+     ],
+     [
+      "b",
+      "2"
+     ],
+     [
+      "c",
+      "n/a"
+     ],
+     [
+      "d",
+      "4"
+     ]
+    ]
+   },
+   "source": "reference",
+   "total_rows": []
+  },
+  {
+   "blank_rows": [],
+   "columns": [
+    {
+     "index": 0,
+     "mismatches": 0,
+     "name": "name",
+     "nulls": 0,
+     "type": "string"
+    },
+    {
+     "index": 1,
+     "mismatches": 0,
+     "name": "column_2",
+     "nulls": 1,
+     "type": "integer"
+    },
+    {
+     "index": 2,
+     "mismatches": 0,
+     "name": "name_2",
+     "nulls": 1,
+     "type": "string"
+    },
+    {
+     "index": 3,
+     "mismatches": 0,
+     "name": "name_2_2",
+     "nulls": 1,
+     "type": "string"
+    }
+   ],
+   "data_end": 4,
+   "data_start": 1,
+   "header_rows": [
+    0
+   ],
+   "note": "empty and repeated names; ragged rows and trailing blank cells",
+   "request": {
+    "rows": [
+     [
+      "name",
+      "",
+      "name",
+      "name_2",
+      " "
+     ],
+     [
+      "x",
+      "1",
+      "y",
+      "z"
+     ],
+     [
+      "x",
+      "2",
+      "y",
+      "z",
+      "",
+      ""
+     ],
+     [
+      "x"
+     ]
+    ]
+   },
+   "source": "reference",
+   "total_rows": []
+  },
+  {
+   "blank_rows": [],
+   "columns": [
+    {
+     "index": 0,
+     "mismatches": 0,
+     "name": "k",
+     "nulls": 0,
+     "type": "string"
+    },
+    {
+     "index": 1,
+     "mismatches": 0,
+     "name": "n",
+     "nulls": 1,
+     "type": "string"
+    }
+   ],
+   "data_end": 4,
+   "data_start": 1,
+   "header_rows": [
+    0
+   ],
+   "note": "nulls given: NA is null, the empty text is not",
+   "request": {
+    "nulls": [
+     "NA"
+    ],
+    "rows": [
+     [
+      "k",
+      "n"
+     ],
+     [
+      "a",
+      "NA"
+     ],
+     [
+      "b",
+      "3"
+     ],
+     [
+      "c",
+      ""
+     ]
+    ]
+   },
+   "source": "reference",
+   "total_rows": []
+  },
+  {
+   "blank_rows": [],
+   "columns": [
+    {
+     "index": 0,
+     "mismatches": 0,
+     "name": "column_1",
+     "nulls": 0,
+     "type": "string"
+    },
+    {
+     "index": 1,
+     "mismatches": 0,
+     "name": "column_2",
+     "nulls": 0,
+     "type": "integer"
+    },
+    {
+     "index": 2,
+     "mismatches": 0,
+     "name": "column_3",
+     "nulls": 0,
+     "type": "integer"
+    }
+   ],
+   "data_end": 3,
+   "data_start": 0,
+   "header_rows": [],
+   "note": "years as column names read as data: the votes cannot tell them from a data row",
+   "request": {
+    "rows": [
+     [
+      "Region",
+      "2021",
+      "2022"
+     ],
+     [
+      "North",
+      "10",
+      "12"
+     ],
+     [
+      "South",
+      "8",
+      "9"
+     ]
+    ]
+   },
+   "source": "reference",
+   "total_rows": []
+  },
+  {
+   "blank_rows": [],
+   "columns": [
+    {
+     "index": 0,
+     "mismatches": 0,
+     "name": "Title",
+     "nulls": 0,
+     "type": "string"
+    },
+    {
+     "index": 1,
+     "mismatches": 0,
+     "name": "column_2",
+     "nulls": 1,
+     "type": "string"
+    },
+    {
+     "index": 2,
+     "mismatches": 0,
+     "name": "column_3",
+     "nulls": 1,
+     "type": "string"
+    }
+   ],
+   "data_end": 4,
+   "data_start": 1,
+   "header_rows": [
+    0
+   ],
+   "note": "scan_rows limits the header search to the first rows",
+   "request": {
+    "rows": [
+     [
+      "Title"
+     ],
+     [
+      "Subtitle"
+     ],
+     [
+      "a",
+      "b",
+      "c"
+     ],
+     [
+      "1",
+      "2",
+      "3"
+     ]
+    ],
+    "scan_rows": 2
+   },
+   "source": "reference",
+   "total_rows": []
+  },
+  {
+   "blank_rows": [],
+   "columns": [],
+   "data_end": 0,
+   "data_start": 0,
+   "header_rows": [],
+   "note": "an empty grid",
+   "request": {
+    "rows": []
+   },
+   "source": "reference",
+   "total_rows": []
+  },
+  {
+   "blank_rows": [],
+   "columns": [],
+   "data_end": 0,
+   "data_start": 0,
+   "header_rows": [],
+   "note": "only blank rows",
+   "request": {
+    "rows": [
+     [
+      "",
+      " "
+     ],
+     []
+    ]
+   },
+   "source": "reference",
+   "total_rows": []
+  },
+  {
+   "blank_rows": [],
+   "columns": [
+    {
+     "index": 0,
+     "mismatches": 0,
+     "name": "city",
+     "nulls": 0,
+     "type": "string"
+    }
+   ],
+   "data_end": 3,
+   "data_start": 1,
+   "header_rows": [
+    0
+   ],
+   "note": "a single column of text: header assumed",
+   "request": {
+    "rows": [
+     [
+      "city"
+     ],
+     [
+      "Paris"
+     ],
+     [
+      "Lima"
+     ]
+    ]
+   },
+   "source": "reference",
+   "total_rows": []
+  },
+  {
+   "blank_rows": [],
+   "columns": [
+    {
+     "index": 0,
+     "mismatches": 0,
+     "name": "名称",
+     "nulls": 0,
+     "type": "string"
+    },
+    {
+     "index": 1,
+     "mismatches": 0,
+     "name": "数量",
+     "nulls": 0,
+     "type": "integer"
+    }
+   ],
+   "data_end": 4,
+   "data_start": 2,
+   "header_rows": [
+    1
+   ],
+   "note": "Unicode white space: an ideographic space is blank",
+   "request": {
+    "rows": [
+     [
+      "　"
+     ],
+     [
+      "名称",
+      "数量"
+     ],
+     [
+      "螺栓",
+      "12"
+     ],
+     [
+      "螺母",
+      "30"
+     ]
+    ]
+   },
+   "source": "reference",
+   "total_rows": []
+  }
+ ],
+ "operation": "detectLayout"
+}

@@ -4,8 +4,20 @@ package gen
 
 import (
 	"context"
+	"io"
 	"net/url"
 	"strings"
+	"time"
+
+	"github.com/go-faster/errors"
+	ht "github.com/ogen-go/ogen/http"
+	"github.com/ogen-go/ogen/otelogen"
+	"github.com/ogen-go/ogen/uri"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/codes"
+	"go.opentelemetry.io/otel/metric"
+	semconv "go.opentelemetry.io/otel/semconv/v1.39.0"
+	"go.opentelemetry.io/otel/trace"
 )
 
 func trimTrailingSlashes(u *url.URL) {
@@ -15,6 +27,158 @@ func trimTrailingSlashes(u *url.URL) {
 
 // Invoker invokes operations described by OpenAPI v3 specification.
 type Invoker interface {
+	// DetectLayout invokes detectLayout operation.
+	//
+	// Reads a grid of cells as a spreadsheet or CSV gives it, with title lines, blank rows, a header of
+	// one or more rows, totals and notes, and says where the header and the data are.
+	//
+	// A row is blank when every cell is empty or only white space (Unicode White_Space). W is the largest
+	// number of non-blank cells in a row among the first scan_rows rows. The header row is the first of
+	// those rows with at least half of W (rounded up) non-blank cells, or the row after it while that row
+	// has as many too, none reading as a type other than string, and the row above is an upper level over
+	// it (below). It is the header unless the rows under it say it is data: for each of its non-blank
+	// cells whose column, over the non-blank rows below it within the scan, reads as one type other than
+	// string (at threshold 1, below), the cell votes data when it reads as that type and header when it
+	// does not; the row is data when it gets data votes and no header vote, and the table then has no
+	// header (header_rows is empty). A row above the header, with no blank row between, joins the header
+	// as an upper level when it has at least two non-blank cells, all within the header's width, none of
+	// them reading as a type other than string, and at least one with an empty cell after it under which
+	// the header has a name (a label over a group of columns); further rows above join while the same
+	// holds.
+	//
+	// Column names: each upper level's labels are carried to the right over its empty cells up to its next
+	// label, then a column's name is its non-empty texts from the top level down, trimmed of white space
+	// and joined by join; an empty name becomes column_ with n the 1-based column index; a name already
+	// taken gets _2, 3 ... (the first free one). Without a header every column is column. The table has as
+	// many columns as its widest header or data row, not counting blank cells at the end of a row.
+	//
+	// The data starts on the first row after the header (or on the header row when there is none) and ends
+	// after its last row that is not blank and not a note: trailing rows after the last blank row of the
+	// table are notes when each has fewer than half of W (rounded up) non-blank cells. Inside the data,
+	// blank rows are listed and skipped. A total row is a data row (the last one, or one followed by a
+	// blank row) with at least one cell reading as a number, each of which equals exactly the sum of the
+	// numbers in its column over the data rows above it since the previous total row (with at least two
+	// such rows); total rows are listed and not data.
+	//
+	// Each column's type is read over the data rows (not blank, not totals) at the threshold: the first of
+	// boolean, integer, number, date, datetime, time whose share of the non-null cells is at least
+	// threshold (integers count as numbers), else string; empty when every cell is null.
+	//
+	// POST /tables/layout
+	DetectLayout(ctx context.Context, request *LayoutRequest) (*Layout, error)
+	// MapTable invokes mapTable operation.
+	//
+	// Builds a table of the given output columns, in their order. Each takes its cells from one source
+	// column (from), from several joined by a separator (join: the non-null cells of the columns, in their
+	// order), or is a constant (value); a join of only null cells is empty. A null cell becomes default
+	// when given, and is not recoded. codes replaces each non-null cell equal to a code's from by its to
+	// (the first such code); a non-null cell no code has is kept (unmapped keep), made empty (empty) or
+	// kept and reported (problem, code unmapped).
+	//
+	// POST /tables/map
+	MapTable(ctx context.Context, request *MapRequest) (*TableResult, error)
+	// MergeTables invokes mergeTables operation.
+	//
+	// Append stacks the rows of the tables in order. Its columns are the first table's, then each column
+	// of the later tables not seen yet, in order (columns union), or must be the same set in every table
+	// (columns same, else a column conflict); a table's rows have empty cells in the columns it lacks.
+	//
+	// join joins the tables left to right on the key columns, which every table has: two rows match when
+	// their key cells are equal. The output has the keys, then the other columns of each table in order; a
+	// non-key column name in two tables is a column conflict. inner keeps the matching pairs; left also
+	// keeps the rows of the left side without a match, with empty cells for the right; full also keeps the
+	// right rows without a match after them, in their order. Rows come in the order of the left side, each
+	// with its matches in the order of the right side.
+	//
+	// POST /tables/merge
+	MergeTables(ctx context.Context, request *MergeRequest) (*TableResult, error)
+	// NormalizeColumns invokes normalizeColumns operation.
+	//
+	// Applies each column's steps in order to every non-null cell of the column; other columns are kept.
+	// trim removes white space (Unicode White_Space) at both ends; collapse_space also turns every run of
+	// white space inside into one space (U+0020); nfc and nfkc are the Unicode normalization forms (UAX
+	// #15; nfkc also folds full-width forms to ASCII); upper, lower and title are the Unicode case
+	// mappings, with the rules of language when given (BCP 47, such as tr or nl); title puts the first
+	// letter of each word (Unicode word boundaries, UAX #29) in title case and the rest in lower case.
+	//
+	// unit converts quantities exactly with the quantity Gear: with from, each cell is a number in that
+	// unit, converted to to (quantity's convertUnits); without it, each cell is a number followed by a
+	// unit identifier or a sum of them ("3 foot 2 inch" is not, "3 foot + 2 inch" is; quantity's
+	// calculateQuantities). date reads each cell as date text of the calendar in the locale (calendar's
+	// parseCalendarDate, which reads the four CLDR date formats of the locale) and writes it as
+	// YYYY-MM-DD. Each distinct value is converted once. A cell that cannot be converted is kept, left
+	// alone by the column's later steps and reported (code unit or date, rule the step's index, detail the
+	// D1 Gear's reason: quantity's or calendar's ValueProblem; not_a_number when a cell for from is not a
+	// number). Problems come in row order, within a row in the order of the columns.
+	//
+	// POST /tables/normalize
+	NormalizeColumns(ctx context.Context, request *NormalizeRequest) (*TableResult, error)
+	// PivotTable invokes pivotTable operation.
+	//
+	// The output has the index columns, then one column per distinct non-empty cell of the key column, in
+	// the order of first appearance, holding the value column's cells; one row per distinct combination of
+	// the index cells, in the order of first appearance. A combination without a value gets fill. When
+	// several rows give the same index and key, aggregate decides: none keeps the first and reports each
+	// later row (duplicate, first_row naming the first); first and last keep that one; count is the number
+	// of non-null values; sum, min and max take the non-null values as numbers (exactly), reporting the
+	// others (not_a_number) and leaving the cell to fill when none is a number (min and max write the
+	// cell's text). Problems name the value column, but a row whose key cell is null, which is reported
+	// (empty_key) and left out. The key and value columns differ from each other and from the index; a key
+	// equal to an index column's name is a column conflict.
+	//
+	// POST /tables/pivot
+	PivotTable(ctx context.Context, request *PivotRequest) (*TableResult, error)
+	// ProfileColumns invokes profileColumns operation.
+	//
+	// For each column: its type (as detectLayout reads it at threshold 1), the counts of non-null and null
+	// cells, of distinct non-null values and of duplicates (non-null cells equal to an earlier one), the
+	// most frequent values (top, by count, ties in the order of first appearance) and the shortest and
+	// longest length in Unicode code points. A column of type integer or number also gets its smallest and
+	// largest value (the text of the cell), the exact sum, the mean and the sample standard deviation
+	// (n-1; floating point, absent for one value), the quartiles (Hyndman and Fan type 7: the linear
+	// interpolation of numpy's default and Excel's QUARTILE.INC, exact) and the outliers outside Tukey's
+	// fences q1 - fence × IQR and q3 + fence × IQR (IQR = q3 - q1), with their count and the first
+	// outlier_rows of their rows in order.
+	//
+	// POST /tables/profile
+	ProfileColumns(ctx context.Context, request *ProfileRequest) (*Profile, error)
+	// SplitTable invokes splitTable operation.
+	//
+	// With rows_per_part, consecutive parts of that many rows (the last may have fewer; none for a table
+	// without rows). With by, one part per distinct combination of the key columns' cells, in the order of
+	// first appearance, its rows in order; key gives the combination. Every part has the table's columns.
+	//
+	// POST /tables/split
+	SplitTable(ctx context.Context, request *SplitRequest) (*Split, error)
+	// UnpivotTable invokes unpivotTable operation.
+	//
+	// The output has the id columns, then key_name holding the name of an unpivoted column and value_name
+	// its cell: for each input row in order, one output row per unpivoted column in order (columns: by
+	// default every column that is not an id), leaving out null cells when drop_nulls is true.
+	//
+	// POST /tables/unpivot
+	UnpivotTable(ctx context.Context, request *UnpivotRequest) (*TableResult, error)
+	// ValidateRows invokes validateRows operation.
+	//
+	// Each rule names a column and checks the cells of the rows it applies to (all rows, or those where
+	// every condition of when holds). On a non-null cell: type (the cell reads as the type), then, only
+	// when it does, minimum and maximum (inclusive; numbers as decimals, dates as dates; a rule with
+	// either has type integer, number or date), min_length and max_length (Unicode code points), pattern
+	// (RE2 syntax, matching the whole cell) and enum (the cell is one of the texts). required: the cell is
+	// not null. unique: no two rows the rule applies to have equal non-null cells (integers and numbers
+	// equal by value); each later one is a problem naming the first. A unique key (several columns) is
+	// broken by a row whose cells all non-null equal those of an earlier row; a reference is broken by a
+	// row whose cells, all non-null, are not one of the reference's values (the caller passes the keys of
+	// the referenced table). A row longer than the columns gives extra_cells; a shorter one missing_cells,
+	// its missing cells read as null.
+	//
+	// Problems come in row order; within a row, missing_cells or extra_cells, then the rules in their
+	// order (within a rule: required, type, minimum, maximum, min_length, max_length, pattern, enum,
+	// unique), then unique keys and references in theirs. problem_count counts them all; problems lists
+	// the first max_problems.
+	//
+	// POST /tables/validate
+	ValidateRows(ctx context.Context, request *ValidateRequest) (*Validation, error)
 }
 
 // Client implements OAS client.
@@ -54,4 +218,849 @@ func (c *Client) requestURL(ctx context.Context) *url.URL {
 		return c.serverURL
 	}
 	return u
+}
+
+// DetectLayout invokes detectLayout operation.
+//
+// Reads a grid of cells as a spreadsheet or CSV gives it, with title lines, blank rows, a header of
+// one or more rows, totals and notes, and says where the header and the data are.
+//
+// A row is blank when every cell is empty or only white space (Unicode White_Space). W is the largest
+// number of non-blank cells in a row among the first scan_rows rows. The header row is the first of
+// those rows with at least half of W (rounded up) non-blank cells, or the row after it while that row
+// has as many too, none reading as a type other than string, and the row above is an upper level over
+// it (below). It is the header unless the rows under it say it is data: for each of its non-blank
+// cells whose column, over the non-blank rows below it within the scan, reads as one type other than
+// string (at threshold 1, below), the cell votes data when it reads as that type and header when it
+// does not; the row is data when it gets data votes and no header vote, and the table then has no
+// header (header_rows is empty). A row above the header, with no blank row between, joins the header
+// as an upper level when it has at least two non-blank cells, all within the header's width, none of
+// them reading as a type other than string, and at least one with an empty cell after it under which
+// the header has a name (a label over a group of columns); further rows above join while the same
+// holds.
+//
+// Column names: each upper level's labels are carried to the right over its empty cells up to its next
+// label, then a column's name is its non-empty texts from the top level down, trimmed of white space
+// and joined by join; an empty name becomes column_ with n the 1-based column index; a name already
+// taken gets _2, 3 ... (the first free one). Without a header every column is column. The table has as
+// many columns as its widest header or data row, not counting blank cells at the end of a row.
+//
+// The data starts on the first row after the header (or on the header row when there is none) and ends
+// after its last row that is not blank and not a note: trailing rows after the last blank row of the
+// table are notes when each has fewer than half of W (rounded up) non-blank cells. Inside the data,
+// blank rows are listed and skipped. A total row is a data row (the last one, or one followed by a
+// blank row) with at least one cell reading as a number, each of which equals exactly the sum of the
+// numbers in its column over the data rows above it since the previous total row (with at least two
+// such rows); total rows are listed and not data.
+//
+// Each column's type is read over the data rows (not blank, not totals) at the threshold: the first of
+// boolean, integer, number, date, datetime, time whose share of the non-null cells is at least
+// threshold (integers count as numbers), else string; empty when every cell is null.
+//
+// POST /tables/layout
+func (c *Client) DetectLayout(ctx context.Context, request *LayoutRequest) (*Layout, error) {
+	res, err := c.sendDetectLayout(ctx, request)
+	return res, err
+}
+
+func (c *Client) sendDetectLayout(ctx context.Context, request *LayoutRequest) (res *Layout, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("detectLayout"),
+		semconv.HTTPRequestMethodKey.String("POST"),
+		semconv.URLTemplateKey.String("/tables/layout"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
+
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, DetectLayoutOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [1]string
+	pathParts[0] = "/tables/layout"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	stage = "EncodeRequest"
+	r, err := ht.NewRequest(ctx, "POST", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+	if err := encodeDetectLayoutRequest(request, r); err != nil {
+		return res, errors.Wrap(err, "encode request")
+	}
+
+	stage = "SendRequest"
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	stage = "DecodeResponse"
+	result, err := decodeDetectLayoutResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
+// MapTable invokes mapTable operation.
+//
+// Builds a table of the given output columns, in their order. Each takes its cells from one source
+// column (from), from several joined by a separator (join: the non-null cells of the columns, in their
+// order), or is a constant (value); a join of only null cells is empty. A null cell becomes default
+// when given, and is not recoded. codes replaces each non-null cell equal to a code's from by its to
+// (the first such code); a non-null cell no code has is kept (unmapped keep), made empty (empty) or
+// kept and reported (problem, code unmapped).
+//
+// POST /tables/map
+func (c *Client) MapTable(ctx context.Context, request *MapRequest) (*TableResult, error) {
+	res, err := c.sendMapTable(ctx, request)
+	return res, err
+}
+
+func (c *Client) sendMapTable(ctx context.Context, request *MapRequest) (res *TableResult, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("mapTable"),
+		semconv.HTTPRequestMethodKey.String("POST"),
+		semconv.URLTemplateKey.String("/tables/map"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
+
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, MapTableOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [1]string
+	pathParts[0] = "/tables/map"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	stage = "EncodeRequest"
+	r, err := ht.NewRequest(ctx, "POST", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+	if err := encodeMapTableRequest(request, r); err != nil {
+		return res, errors.Wrap(err, "encode request")
+	}
+
+	stage = "SendRequest"
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	stage = "DecodeResponse"
+	result, err := decodeMapTableResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
+// MergeTables invokes mergeTables operation.
+//
+// Append stacks the rows of the tables in order. Its columns are the first table's, then each column
+// of the later tables not seen yet, in order (columns union), or must be the same set in every table
+// (columns same, else a column conflict); a table's rows have empty cells in the columns it lacks.
+//
+// join joins the tables left to right on the key columns, which every table has: two rows match when
+// their key cells are equal. The output has the keys, then the other columns of each table in order; a
+// non-key column name in two tables is a column conflict. inner keeps the matching pairs; left also
+// keeps the rows of the left side without a match, with empty cells for the right; full also keeps the
+// right rows without a match after them, in their order. Rows come in the order of the left side, each
+// with its matches in the order of the right side.
+//
+// POST /tables/merge
+func (c *Client) MergeTables(ctx context.Context, request *MergeRequest) (*TableResult, error) {
+	res, err := c.sendMergeTables(ctx, request)
+	return res, err
+}
+
+func (c *Client) sendMergeTables(ctx context.Context, request *MergeRequest) (res *TableResult, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("mergeTables"),
+		semconv.HTTPRequestMethodKey.String("POST"),
+		semconv.URLTemplateKey.String("/tables/merge"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
+
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, MergeTablesOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [1]string
+	pathParts[0] = "/tables/merge"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	stage = "EncodeRequest"
+	r, err := ht.NewRequest(ctx, "POST", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+	if err := encodeMergeTablesRequest(request, r); err != nil {
+		return res, errors.Wrap(err, "encode request")
+	}
+
+	stage = "SendRequest"
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	stage = "DecodeResponse"
+	result, err := decodeMergeTablesResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
+// NormalizeColumns invokes normalizeColumns operation.
+//
+// Applies each column's steps in order to every non-null cell of the column; other columns are kept.
+// trim removes white space (Unicode White_Space) at both ends; collapse_space also turns every run of
+// white space inside into one space (U+0020); nfc and nfkc are the Unicode normalization forms (UAX
+// #15; nfkc also folds full-width forms to ASCII); upper, lower and title are the Unicode case
+// mappings, with the rules of language when given (BCP 47, such as tr or nl); title puts the first
+// letter of each word (Unicode word boundaries, UAX #29) in title case and the rest in lower case.
+//
+// unit converts quantities exactly with the quantity Gear: with from, each cell is a number in that
+// unit, converted to to (quantity's convertUnits); without it, each cell is a number followed by a
+// unit identifier or a sum of them ("3 foot 2 inch" is not, "3 foot + 2 inch" is; quantity's
+// calculateQuantities). date reads each cell as date text of the calendar in the locale (calendar's
+// parseCalendarDate, which reads the four CLDR date formats of the locale) and writes it as
+// YYYY-MM-DD. Each distinct value is converted once. A cell that cannot be converted is kept, left
+// alone by the column's later steps and reported (code unit or date, rule the step's index, detail the
+// D1 Gear's reason: quantity's or calendar's ValueProblem; not_a_number when a cell for from is not a
+// number). Problems come in row order, within a row in the order of the columns.
+//
+// POST /tables/normalize
+func (c *Client) NormalizeColumns(ctx context.Context, request *NormalizeRequest) (*TableResult, error) {
+	res, err := c.sendNormalizeColumns(ctx, request)
+	return res, err
+}
+
+func (c *Client) sendNormalizeColumns(ctx context.Context, request *NormalizeRequest) (res *TableResult, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("normalizeColumns"),
+		semconv.HTTPRequestMethodKey.String("POST"),
+		semconv.URLTemplateKey.String("/tables/normalize"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
+
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, NormalizeColumnsOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [1]string
+	pathParts[0] = "/tables/normalize"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	stage = "EncodeRequest"
+	r, err := ht.NewRequest(ctx, "POST", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+	if err := encodeNormalizeColumnsRequest(request, r); err != nil {
+		return res, errors.Wrap(err, "encode request")
+	}
+
+	stage = "SendRequest"
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	stage = "DecodeResponse"
+	result, err := decodeNormalizeColumnsResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
+// PivotTable invokes pivotTable operation.
+//
+// The output has the index columns, then one column per distinct non-empty cell of the key column, in
+// the order of first appearance, holding the value column's cells; one row per distinct combination of
+// the index cells, in the order of first appearance. A combination without a value gets fill. When
+// several rows give the same index and key, aggregate decides: none keeps the first and reports each
+// later row (duplicate, first_row naming the first); first and last keep that one; count is the number
+// of non-null values; sum, min and max take the non-null values as numbers (exactly), reporting the
+// others (not_a_number) and leaving the cell to fill when none is a number (min and max write the
+// cell's text). Problems name the value column, but a row whose key cell is null, which is reported
+// (empty_key) and left out. The key and value columns differ from each other and from the index; a key
+// equal to an index column's name is a column conflict.
+//
+// POST /tables/pivot
+func (c *Client) PivotTable(ctx context.Context, request *PivotRequest) (*TableResult, error) {
+	res, err := c.sendPivotTable(ctx, request)
+	return res, err
+}
+
+func (c *Client) sendPivotTable(ctx context.Context, request *PivotRequest) (res *TableResult, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("pivotTable"),
+		semconv.HTTPRequestMethodKey.String("POST"),
+		semconv.URLTemplateKey.String("/tables/pivot"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
+
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, PivotTableOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [1]string
+	pathParts[0] = "/tables/pivot"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	stage = "EncodeRequest"
+	r, err := ht.NewRequest(ctx, "POST", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+	if err := encodePivotTableRequest(request, r); err != nil {
+		return res, errors.Wrap(err, "encode request")
+	}
+
+	stage = "SendRequest"
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	stage = "DecodeResponse"
+	result, err := decodePivotTableResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
+// ProfileColumns invokes profileColumns operation.
+//
+// For each column: its type (as detectLayout reads it at threshold 1), the counts of non-null and null
+// cells, of distinct non-null values and of duplicates (non-null cells equal to an earlier one), the
+// most frequent values (top, by count, ties in the order of first appearance) and the shortest and
+// longest length in Unicode code points. A column of type integer or number also gets its smallest and
+// largest value (the text of the cell), the exact sum, the mean and the sample standard deviation
+// (n-1; floating point, absent for one value), the quartiles (Hyndman and Fan type 7: the linear
+// interpolation of numpy's default and Excel's QUARTILE.INC, exact) and the outliers outside Tukey's
+// fences q1 - fence × IQR and q3 + fence × IQR (IQR = q3 - q1), with their count and the first
+// outlier_rows of their rows in order.
+//
+// POST /tables/profile
+func (c *Client) ProfileColumns(ctx context.Context, request *ProfileRequest) (*Profile, error) {
+	res, err := c.sendProfileColumns(ctx, request)
+	return res, err
+}
+
+func (c *Client) sendProfileColumns(ctx context.Context, request *ProfileRequest) (res *Profile, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("profileColumns"),
+		semconv.HTTPRequestMethodKey.String("POST"),
+		semconv.URLTemplateKey.String("/tables/profile"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
+
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, ProfileColumnsOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [1]string
+	pathParts[0] = "/tables/profile"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	stage = "EncodeRequest"
+	r, err := ht.NewRequest(ctx, "POST", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+	if err := encodeProfileColumnsRequest(request, r); err != nil {
+		return res, errors.Wrap(err, "encode request")
+	}
+
+	stage = "SendRequest"
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	stage = "DecodeResponse"
+	result, err := decodeProfileColumnsResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
+// SplitTable invokes splitTable operation.
+//
+// With rows_per_part, consecutive parts of that many rows (the last may have fewer; none for a table
+// without rows). With by, one part per distinct combination of the key columns' cells, in the order of
+// first appearance, its rows in order; key gives the combination. Every part has the table's columns.
+//
+// POST /tables/split
+func (c *Client) SplitTable(ctx context.Context, request *SplitRequest) (*Split, error) {
+	res, err := c.sendSplitTable(ctx, request)
+	return res, err
+}
+
+func (c *Client) sendSplitTable(ctx context.Context, request *SplitRequest) (res *Split, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("splitTable"),
+		semconv.HTTPRequestMethodKey.String("POST"),
+		semconv.URLTemplateKey.String("/tables/split"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
+
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, SplitTableOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [1]string
+	pathParts[0] = "/tables/split"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	stage = "EncodeRequest"
+	r, err := ht.NewRequest(ctx, "POST", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+	if err := encodeSplitTableRequest(request, r); err != nil {
+		return res, errors.Wrap(err, "encode request")
+	}
+
+	stage = "SendRequest"
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	stage = "DecodeResponse"
+	result, err := decodeSplitTableResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
+// UnpivotTable invokes unpivotTable operation.
+//
+// The output has the id columns, then key_name holding the name of an unpivoted column and value_name
+// its cell: for each input row in order, one output row per unpivoted column in order (columns: by
+// default every column that is not an id), leaving out null cells when drop_nulls is true.
+//
+// POST /tables/unpivot
+func (c *Client) UnpivotTable(ctx context.Context, request *UnpivotRequest) (*TableResult, error) {
+	res, err := c.sendUnpivotTable(ctx, request)
+	return res, err
+}
+
+func (c *Client) sendUnpivotTable(ctx context.Context, request *UnpivotRequest) (res *TableResult, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("unpivotTable"),
+		semconv.HTTPRequestMethodKey.String("POST"),
+		semconv.URLTemplateKey.String("/tables/unpivot"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
+
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, UnpivotTableOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [1]string
+	pathParts[0] = "/tables/unpivot"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	stage = "EncodeRequest"
+	r, err := ht.NewRequest(ctx, "POST", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+	if err := encodeUnpivotTableRequest(request, r); err != nil {
+		return res, errors.Wrap(err, "encode request")
+	}
+
+	stage = "SendRequest"
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	stage = "DecodeResponse"
+	result, err := decodeUnpivotTableResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
+// ValidateRows invokes validateRows operation.
+//
+// Each rule names a column and checks the cells of the rows it applies to (all rows, or those where
+// every condition of when holds). On a non-null cell: type (the cell reads as the type), then, only
+// when it does, minimum and maximum (inclusive; numbers as decimals, dates as dates; a rule with
+// either has type integer, number or date), min_length and max_length (Unicode code points), pattern
+// (RE2 syntax, matching the whole cell) and enum (the cell is one of the texts). required: the cell is
+// not null. unique: no two rows the rule applies to have equal non-null cells (integers and numbers
+// equal by value); each later one is a problem naming the first. A unique key (several columns) is
+// broken by a row whose cells all non-null equal those of an earlier row; a reference is broken by a
+// row whose cells, all non-null, are not one of the reference's values (the caller passes the keys of
+// the referenced table). A row longer than the columns gives extra_cells; a shorter one missing_cells,
+// its missing cells read as null.
+//
+// Problems come in row order; within a row, missing_cells or extra_cells, then the rules in their
+// order (within a rule: required, type, minimum, maximum, min_length, max_length, pattern, enum,
+// unique), then unique keys and references in theirs. problem_count counts them all; problems lists
+// the first max_problems.
+//
+// POST /tables/validate
+func (c *Client) ValidateRows(ctx context.Context, request *ValidateRequest) (*Validation, error) {
+	res, err := c.sendValidateRows(ctx, request)
+	return res, err
+}
+
+func (c *Client) sendValidateRows(ctx context.Context, request *ValidateRequest) (res *Validation, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("validateRows"),
+		semconv.HTTPRequestMethodKey.String("POST"),
+		semconv.URLTemplateKey.String("/tables/validate"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
+
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, ValidateRowsOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [1]string
+	pathParts[0] = "/tables/validate"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	stage = "EncodeRequest"
+	r, err := ht.NewRequest(ctx, "POST", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+	if err := encodeValidateRowsRequest(request, r); err != nil {
+		return res, errors.Wrap(err, "encode request")
+	}
+
+	stage = "SendRequest"
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	stage = "DecodeResponse"
+	result, err := decodeValidateRowsResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
 }

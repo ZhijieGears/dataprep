@@ -5,4 +5,14 @@ package gen
 // OperationName is the ogen operation name
 type OperationName = string
 
-const ()
+const (
+	DetectLayoutOperation     OperationName = "DetectLayout"
+	MapTableOperation         OperationName = "MapTable"
+	MergeTablesOperation      OperationName = "MergeTables"
+	NormalizeColumnsOperation OperationName = "NormalizeColumns"
+	PivotTableOperation       OperationName = "PivotTable"
+	ProfileColumnsOperation   OperationName = "ProfileColumns"
+	SplitTableOperation       OperationName = "SplitTable"
+	UnpivotTableOperation     OperationName = "UnpivotTable"
+	ValidateRowsOperation     OperationName = "ValidateRows"
+)

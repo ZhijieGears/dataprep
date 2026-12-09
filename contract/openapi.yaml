@@ -2,9 +2,290 @@ openapi: 3.0.3
 info:
   title: dataprep
   version: 0.1.0
+  description: |
+    Cleans, checks and reshapes tables: finds the header of a messy table and the types of its columns, profiles the
+    columns, checks rows against declared rules, maps columns and codes into another schema, normalizes whole
+    columns, pivots and unpivots, splits and merges tables.
+
+    A table is a grid of text cells, as a file reader gives it (reading CSV, Excel and the other formats is not
+    done here): a table with a header is columns (the names, distinct) and rows (lists of cells); a row shorter
+    than the columns has its missing cells read as empty, a longer one is refused (dataprep.extra_cells) except by
+    validateRows, which reports it. Rows and columns are named by their 0-based index in the request: row 3 is
+    rows[3]. Every operation takes one table (mergeTables several) and returns one result; what is found in the
+    data is a normal result (problems with where and why), errors are only for requests that cannot be processed
+    at all: a column named that the table does not have (dataprep.unknown_column), columns not distinct
+    (dataprep.duplicate_column), a rule or step that cannot be applied (dataprep.invalid_rule), output columns
+    with the same name (dataprep.column_conflict).
+
+    A cell is null when it equals one of the request's nulls (default: only the empty text). Cells are read as
+    types by their text alone, the lexical forms of Frictionless Table Schema v1 (https://specs.frictionlessdata.io/table-schema/)
+    without locale variants: boolean is true, True, TRUE, false, False or FALSE; integer is an optional sign and
+    digits; number is an optional sign, digits with an optional decimal point and fraction (or a point and
+    fraction), and an optional exponent of at most 4 digits (e or E, optional sign), without NaN or INF; date is
+    YYYY-MM-DD of the Gregorian calendar, years 0001 to 9999; time is hh:mm:ss with an optional fraction of a second
+    and an optional offset (Z or +hh:mm, -hh:mm); datetime is a date, T or a space, and a time. Numbers are
+    compared and added exactly as decimals; a decimal written by the Gear is plain (no exponent), without trailing
+    zeros after the point, and 0 for zero.
+
+    Conditions hold no expressions (launchpad's rulebook): a rule applies to a row when a column has a value, is
+    true, or equals a given text; whatever must be computed is computed by the caller and passed as a column.
+    Normalizing units and dates calls the rules of the D1 Gears on each distinct value of the column: quantity
+    for units, calendar for date text.
   license:
     name: Apache-2.0
-paths: {}
+paths:
+  /tables/layout:
+    post:
+      operationId: detectLayout
+      summary: Finds the header rows, the data area and the column types of a messy table
+      description: |
+        Reads a grid of cells as a spreadsheet or CSV gives it, with title lines, blank rows, a header of one or
+        more rows, totals and notes, and says where the header and the data are.
+
+        A row is blank when every cell is empty or only white space (Unicode White_Space). W is the largest number of
+        non-blank cells in a row among the first scan_rows rows. The header row is the first of those rows with at least
+        half of W (rounded up) non-blank cells, or the row after it while that row has as many too, none reading as a
+        type other than string, and the row above is an upper level over it (below). It is the header unless the rows
+        under it say it is data: for each of its non-blank cells whose column, over the non-blank rows below it within
+        the scan, reads as one type other than string (at threshold 1, below), the cell votes data when it reads as that
+        type and header when it does not; the row is data when it gets data votes and no header vote, and the table then
+        has no header (header_rows is empty). A row above the header, with no blank row between, joins the header as an
+        upper level when it has at least two non-blank cells, all within the header's width, none of them reading as a
+        type other than string, and at least one with an empty cell after it under which the header has a name (a label
+        over a group of columns); further rows above join while the same holds.
+
+        Column names: each upper level's labels are carried to the right over its empty cells up to its next
+        label, then a column's name is its non-empty texts from the top level down, trimmed of white space and
+        joined by join; an empty name becomes column_<n> with n the 1-based column index; a name already taken gets
+        _2, _3 ... (the first free one). Without a header every column is column_<n>. The table has as many columns
+        as its widest header or data row, not counting blank cells at the end of a row.
+
+        The data starts on the first row after the header (or on the header row when there is none) and ends after
+        its last row that is not blank and not a note: trailing rows after the last blank row of the table are
+        notes when each has fewer than half of W (rounded up) non-blank cells. Inside the data, blank rows are listed
+        and skipped. A total row is a data row (the last one, or one followed by a blank row) with at least one cell
+        reading as a number, each of which equals exactly the sum of the numbers in its column over the data rows
+        above it since the previous total row (with at least two such rows); total rows are listed and not data.
+
+        Each column's type is read over the data rows (not blank, not totals) at the threshold: the first of
+        boolean, integer, number, date, datetime, time whose share of the non-null cells is at least threshold
+        (integers count as numbers), else string; empty when every cell is null.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/LayoutRequest'}
+      responses:
+        '200':
+          description: The layout
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Layout'}
+        default: {$ref: '#/components/responses/Problem'}
+  /tables/profile:
+    post:
+      operationId: profileColumns
+      summary: Profiles every column, nulls, uniqueness, distribution and outliers
+      description: |
+        For each column: its type (as detectLayout reads it at threshold 1), the counts of non-null and null cells,
+        of distinct non-null values and of duplicates (non-null cells equal to an earlier one), the most frequent
+        values (top, by count, ties in the order of first appearance) and the shortest and longest length in
+        Unicode code points. A column of type integer or number also gets its smallest and largest value (the text
+        of the cell), the exact sum, the mean and the sample standard deviation (n-1; floating point, absent for
+        one value), the quartiles (Hyndman and Fan type 7: the linear interpolation of numpy's default and Excel's
+        QUARTILE.INC, exact) and the outliers outside Tukey's fences q1 - fence × IQR and q3 + fence × IQR (IQR =
+        q3 - q1), with their count and the first outlier_rows of their rows in order.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ProfileRequest'}
+      responses:
+        '200':
+          description: One profile per column
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Profile'}
+        default: {$ref: '#/components/responses/Problem'}
+  /tables/validate:
+    post:
+      operationId: validateRows
+      summary: Checks each row against declared rules and reports the place and the reason of every problem
+      description: |
+        Each rule names a column and checks the cells of the rows it applies to (all rows, or those where every
+        condition of when holds). On a non-null cell: type (the cell reads as the type), then, only when it does,
+        minimum and maximum (inclusive; numbers as decimals, dates as dates; a rule with either has type integer,
+        number or date), min_length and max_length (Unicode code points), pattern (RE2 syntax, matching the whole
+        cell) and enum (the cell is one of the texts). required: the cell is not null. unique: no two rows the rule
+        applies to have equal non-null cells (integers and numbers equal by value); each later one is a problem
+        naming the first. A unique key (several columns) is broken by a row whose cells all non-null equal those of
+        an earlier row; a reference is broken by a row whose cells, all non-null, are not one of the reference's
+        values (the caller passes the keys of the referenced table). A row longer than the columns gives
+        extra_cells; a shorter one missing_cells, its missing cells read as null.
+
+        Problems come in row order; within a row, missing_cells or extra_cells, then the rules in their order (within
+        a rule: required, type, minimum, maximum, min_length, max_length, pattern, enum, unique), then unique keys and
+        references in theirs. problem_count counts them all; problems lists the first
+        max_problems.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ValidateRequest'}
+      responses:
+        '200':
+          description: The problems found
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Validation'}
+        default: {$ref: '#/components/responses/Problem'}
+  /tables/map:
+    post:
+      operationId: mapTable
+      summary: Maps a table into another schema, renaming, reordering, joining and recoding columns
+      description: |
+        Builds a table of the given output columns, in their order. Each takes its cells from one source column
+        (from), from several joined by a separator (join: the non-null cells of the columns, in their order), or
+        is a constant (value); a join of only null cells is empty. A null cell becomes default when given, and is not
+        recoded. codes replaces each non-null cell equal to a code's from by its to (the first such code); a non-null
+        cell no code has is kept (unmapped keep), made empty (empty) or kept and reported (problem, code unmapped).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/MapRequest'}
+      responses:
+        '200':
+          description: The mapped table
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/TableResult'}
+        default: {$ref: '#/components/responses/Problem'}
+  /tables/normalize:
+    post:
+      operationId: normalizeColumns
+      summary: Normalizes whole columns, white space, case, Unicode forms, units and dates
+      description: |
+        Applies each column's steps in order to every non-null cell of the column; other columns are kept.
+        trim removes white space (Unicode White_Space) at both ends; collapse_space also turns every run of white
+        space inside into one space (U+0020); nfc and nfkc are the Unicode normalization forms (UAX #15; nfkc also
+        folds full-width forms to ASCII); upper, lower and title are the Unicode case mappings, with the rules of
+        language when given (BCP 47, such as tr or nl); title puts the first letter of each word (Unicode word
+        boundaries, UAX #29) in title case and the rest in lower case.
+
+        unit converts quantities exactly with the quantity Gear: with from, each cell is a number in that unit,
+        converted to to (quantity's convertUnits); without it, each cell is a number followed by a unit identifier
+        or a sum of them ("3 foot 2 inch" is not, "3 foot + 2 inch" is; quantity's calculateQuantities). date reads
+        each cell as date text of the calendar in the locale (calendar's parseCalendarDate, which reads the four
+        CLDR date formats of the locale) and writes it as YYYY-MM-DD. Each distinct value is converted once. A cell
+        that cannot be converted is kept, left alone by the column's later steps and reported (code unit or date,
+        rule the step's index, detail the D1 Gear's reason: quantity's or calendar's ValueProblem; not_a_number when
+        a cell for from is not a number). Problems come in row order, within a row in the order of the columns.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NormalizeRequest'}
+      responses:
+        '200':
+          description: The normalized table
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/TableResult'}
+        default: {$ref: '#/components/responses/Problem'}
+  /tables/pivot:
+    post:
+      operationId: pivotTable
+      summary: Long to wide, one row per index and one column per distinct key
+      description: |
+        The output has the index columns, then one column per distinct non-empty cell of the key column, in the
+        order of first appearance, holding the value column's cells; one row per distinct combination of the index
+        cells, in the order of first appearance. A combination without a value gets fill. When several rows give
+        the same index and key, aggregate decides: none keeps the first and reports each later row (duplicate,
+        first_row naming the first); first and last keep that one; count is the number of non-null values; sum, min
+        and max take the non-null values as numbers (exactly), reporting the others (not_a_number) and leaving the
+        cell to fill when none is a number (min and max write the cell's text). Problems name the value column, but a
+        row whose key cell is null, which is reported (empty_key) and left out. The key and value columns differ from
+        each other and from the index; a key equal to an index column's name is a column conflict.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PivotRequest'}
+      responses:
+        '200':
+          description: The wide table
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/TableResult'}
+        default: {$ref: '#/components/responses/Problem'}
+  /tables/unpivot:
+    post:
+      operationId: unpivotTable
+      summary: Wide to long, one row per cell of the unpivoted columns
+      description: |
+        The output has the id columns, then key_name holding the name of an unpivoted column and value_name its
+        cell: for each input row in order, one output row per unpivoted column in order (columns: by default every
+        column that is not an id), leaving out null cells when drop_nulls is true.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/UnpivotRequest'}
+      responses:
+        '200':
+          description: The long table
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/TableResult'}
+        default: {$ref: '#/components/responses/Problem'}
+  /tables/split:
+    post:
+      operationId: splitTable
+      summary: Splits a table into parts by row count or by the values of key columns
+      description: |
+        With rows_per_part, consecutive parts of that many rows (the last may have fewer; none for a table without
+        rows). With by, one part per distinct combination of the key columns' cells, in the order of first
+        appearance, its rows in order; key gives the combination. Every part has the table's columns.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SplitRequest'}
+      responses:
+        '200':
+          description: The parts
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Split'}
+        default: {$ref: '#/components/responses/Problem'}
+  /tables/merge:
+    post:
+      operationId: mergeTables
+      summary: Merges tables, stacking their rows or joining them on key columns
+      description: |
+        append stacks the rows of the tables in order. Its columns are the first table's, then each column of the
+        later tables not seen yet, in order (columns union), or must be the same set in every table (columns same,
+        else a column conflict); a table's rows have empty cells in the columns it lacks.
+
+        join joins the tables left to right on the key columns, which every table has: two rows match when their key
+        cells are equal. The output has the keys, then the other columns of each table in order; a non-key column
+        name in two tables is a column conflict. inner keeps the matching pairs; left also keeps the rows of the left
+        side without a match, with empty cells for the right; full also keeps the right rows without a match after
+        them, in their order. Rows come in the order of the left side, each with its matches in the order of the
+        right side.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/MergeRequest'}
+      responses:
+        '200':
+          description: The merged table
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/TableResult'}
+        default: {$ref: '#/components/responses/Problem'}
 components:
   responses:
     Problem:
@@ -26,3 +307,431 @@ components:
           type: boolean
           description: True when the same request may succeed later (unavailable, timed out); false when it never will
         detail: {type: string}
+    Rows:
+      type: array
+      maxItems: 10000000
+      items:
+        type: array
+        maxItems: 100000
+        items: {type: string}
+    Columns:
+      type: array
+      maxItems: 100000
+      items: {type: string}
+      description: The column names, distinct
+    Table:
+      type: object
+      required: [columns, rows]
+      properties:
+        columns: {$ref: '#/components/schemas/Columns'}
+        rows: {$ref: '#/components/schemas/Rows'}
+    Nulls:
+      type: array
+      maxItems: 100
+      items: {type: string}
+      description: The texts read as null; default only the empty text
+    ColumnType:
+      type: string
+      description: |
+        The type a column reads as. More values are added as types are read; treat an unknown one as string.
+        empty: every cell is null.
+      x-extensible-enum: [empty, boolean, integer, number, date, datetime, time, string]
+    RowProblem:
+      type: object
+      required: [row, code]
+      properties:
+        row: {type: integer, description: The row's index in the request's rows (in mergeTables, the output's)}
+        column: {type: string, description: The column of the cell, when the problem is in one cell}
+        columns:
+          type: array
+          items: {type: string}
+          description: The columns of a unique key or a reference
+        code: {$ref: '#/components/schemas/ProblemCode'}
+        value: {type: string, description: The cell}
+        rule: {type: integer, description: The index of the rule (validateRows) or the step (normalizeColumns)}
+        first_row: {type: integer, description: The earlier row this one repeats (unique, unique_key, duplicate)}
+        detail: {type: string, description: For unit and date, the D1 Gear's reason}
+    ProblemCode:
+      type: string
+      description: |
+        What is wrong. More values are added as checks are added; treat an unknown one as a problem of the row.
+        missing_cells, extra_cells: the row is shorter or longer than the columns. type: the cell does not read as
+        the rule's type. required, minimum, maximum, min_length, max_length, pattern, enum, unique: the rule's
+        constraint of that name fails. unique_key, reference: the row breaks a unique key or a reference.
+        unmapped: no code maps the cell. not_a_number: the cell is not a number where one is needed. unit, date:
+        the D1 Gear cannot convert the cell. duplicate: a pivot without aggregation has the row's index and key
+        already. empty_key: the pivot key cell is empty.
+      x-extensible-enum: [missing_cells, extra_cells, type, required, minimum, maximum, min_length, max_length, pattern, enum, unique, unique_key, reference, unmapped, not_a_number, unit, date, duplicate, empty_key]
+    TableResult:
+      type: object
+      required: [table, problems]
+      properties:
+        table: {$ref: '#/components/schemas/Table'}
+        problems:
+          type: array
+          items: {$ref: '#/components/schemas/RowProblem'}
+    LayoutRequest:
+      type: object
+      required: [rows]
+      properties:
+        rows: {$ref: '#/components/schemas/Rows'}
+        scan_rows: {type: integer, minimum: 1, maximum: 10000, default: 50, description: How many rows the header is searched in}
+        threshold:
+          type: number
+          minimum: 0
+          maximum: 1
+          default: 1
+          description: The share of non-null cells a column's type must read
+        join: {type: string, maxLength: 16, default: ' ', description: Joins the levels of a header of several rows}
+        nulls: {$ref: '#/components/schemas/Nulls'}
+    Layout:
+      type: object
+      required: [header_rows, data_start, data_end, blank_rows, total_rows, columns]
+      properties:
+        header_rows:
+          type: array
+          items: {type: integer}
+          description: The header's rows from the top level down; empty without a header
+        data_start: {type: integer}
+        data_end: {type: integer, description: One past the last data row}
+        blank_rows:
+          type: array
+          items: {type: integer}
+          description: Blank rows between data_start and data_end
+        total_rows:
+          type: array
+          items: {type: integer}
+        columns:
+          type: array
+          items: {$ref: '#/components/schemas/LayoutColumn'}
+    LayoutColumn:
+      type: object
+      required: [index, name, type, nulls, mismatches]
+      properties:
+        index: {type: integer}
+        name: {type: string}
+        type: {$ref: '#/components/schemas/ColumnType'}
+        nulls: {type: integer, description: Null cells among the data rows}
+        mismatches: {type: integer, description: Non-null cells that do not read as the type}
+        mismatch_rows:
+          type: array
+          items: {type: integer}
+          description: The first 10 rows of the mismatches
+    ProfileRequest:
+      type: object
+      required: [table]
+      properties:
+        table: {$ref: '#/components/schemas/Table'}
+        nulls: {$ref: '#/components/schemas/Nulls'}
+        top: {type: integer, minimum: 0, maximum: 1000, default: 5}
+        fence: {type: number, minimum: 0, maximum: 100, default: 1.5, description: "Tukey's k"}
+        outlier_rows: {type: integer, minimum: 0, maximum: 100000, default: 10}
+    Profile:
+      type: object
+      required: [rows, columns]
+      properties:
+        rows: {type: integer}
+        columns:
+          type: array
+          items: {$ref: '#/components/schemas/ColumnProfile'}
+    ColumnProfile:
+      type: object
+      required: [name, type, count, nulls, distinct, duplicates, top]
+      properties:
+        name: {type: string}
+        type: {$ref: '#/components/schemas/ColumnType'}
+        count: {type: integer, description: Non-null cells}
+        nulls: {type: integer}
+        distinct: {type: integer}
+        duplicates: {type: integer}
+        top:
+          type: array
+          items: {$ref: '#/components/schemas/ValueCount'}
+        min_length: {type: integer}
+        max_length: {type: integer}
+        numbers: {$ref: '#/components/schemas/NumberProfile'}
+    ValueCount:
+      type: object
+      required: [value, count]
+      properties:
+        value: {type: string}
+        count: {type: integer}
+    NumberProfile:
+      type: object
+      required: [min, max, sum, mean, q1, median, q3, outliers, outlier_rows, lower_fence, upper_fence]
+      properties:
+        min: {type: string}
+        max: {type: string}
+        sum: {type: string}
+        mean: {type: number}
+        stddev: {type: number}
+        q1: {type: string}
+        median: {type: string}
+        q3: {type: string}
+        lower_fence: {type: string}
+        upper_fence: {type: string}
+        outliers: {type: integer}
+        outlier_rows:
+          type: array
+          items: {type: integer}
+    ValidateRequest:
+      type: object
+      required: [table]
+      properties:
+        table: {$ref: '#/components/schemas/Table'}
+        rules:
+          type: array
+          maxItems: 10000
+          items: {$ref: '#/components/schemas/Rule'}
+        unique_keys:
+          type: array
+          maxItems: 100
+          items:
+            type: array
+            minItems: 1
+            items: {type: string}
+        references:
+          type: array
+          maxItems: 100
+          items: {$ref: '#/components/schemas/Reference'}
+        nulls: {$ref: '#/components/schemas/Nulls'}
+        max_problems: {type: integer, minimum: 0, maximum: 1000000, default: 1000}
+    Rule:
+      type: object
+      required: [column]
+      properties:
+        column: {type: string}
+        when:
+          type: array
+          maxItems: 100
+          items: {$ref: '#/components/schemas/Condition'}
+          description: All must hold for the rule to apply to a row
+        type:
+          type: string
+          enum: [boolean, integer, number, date, datetime, time, string]
+        required: {type: boolean}
+        unique: {type: boolean}
+        minimum: {type: string}
+        maximum: {type: string}
+        min_length: {type: integer, minimum: 0}
+        max_length: {type: integer, minimum: 0}
+        pattern: {type: string, maxLength: 10000}
+        enum:
+          type: array
+          maxItems: 100000
+          items: {type: string}
+    Condition:
+      type: object
+      required: [column, is]
+      properties:
+        column: {type: string}
+        is:
+          type: string
+          enum: [present, 'true', equals]
+          description: 'present: the cell is not null; true: it reads as boolean true; equals: it is value'
+        value: {type: string}
+    Reference:
+      type: object
+      required: [columns, values]
+      properties:
+        columns:
+          type: array
+          minItems: 1
+          items: {type: string}
+        values:
+          type: array
+          maxItems: 10000000
+          items:
+            type: array
+            items: {type: string}
+          description: The allowed combinations, one cell per column
+    Validation:
+      type: object
+      required: [valid, problem_count, problems]
+      properties:
+        valid: {type: boolean}
+        problem_count: {type: integer}
+        problems:
+          type: array
+          items: {$ref: '#/components/schemas/RowProblem'}
+    MapRequest:
+      type: object
+      required: [table, columns]
+      properties:
+        table: {$ref: '#/components/schemas/Table'}
+        columns:
+          type: array
+          maxItems: 100000
+          items: {$ref: '#/components/schemas/OutputColumn'}
+        nulls: {$ref: '#/components/schemas/Nulls'}
+    OutputColumn:
+      type: object
+      required: [name]
+      description: Exactly one of from, join and value
+      properties:
+        name: {type: string}
+        from: {type: string}
+        join: {$ref: '#/components/schemas/Join'}
+        value: {type: string}
+        default: {type: string}
+        codes:
+          type: array
+          maxItems: 1000000
+          items: {$ref: '#/components/schemas/Code'}
+        unmapped:
+          type: string
+          enum: [keep, empty, problem]
+          default: keep
+    Join:
+      type: object
+      required: [columns]
+      properties:
+        columns:
+          type: array
+          minItems: 1
+          items: {type: string}
+        separator: {type: string, default: ' '}
+    Code:
+      type: object
+      required: [from, to]
+      properties:
+        from: {type: string}
+        to: {type: string}
+    NormalizeRequest:
+      type: object
+      required: [table, columns]
+      properties:
+        table: {$ref: '#/components/schemas/Table'}
+        columns:
+          type: array
+          maxItems: 100000
+          items: {$ref: '#/components/schemas/ColumnSteps'}
+        nulls: {$ref: '#/components/schemas/Nulls'}
+    ColumnSteps:
+      type: object
+      required: [column, steps]
+      properties:
+        column: {type: string}
+        steps:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items: {$ref: '#/components/schemas/Step'}
+    Step:
+      type: object
+      required: [op]
+      properties:
+        op:
+          type: string
+          enum: [trim, collapse_space, nfc, nfkc, upper, lower, title, unit, date]
+        language: {type: string, maxLength: 35, description: 'upper, lower, title: a BCP 47 language tag'}
+        unit: {$ref: '#/components/schemas/UnitStep'}
+        date: {$ref: '#/components/schemas/DateStep'}
+    UnitStep:
+      type: object
+      required: [to]
+      properties:
+        from: {type: string, maxLength: 256, description: The unit identifier of numbers without one (quantity's units)}
+        to: {type: string, maxLength: 256}
+        places: {type: integer, minimum: -1000, maximum: 1000}
+        significant: {type: integer, minimum: 1, maximum: 1000}
+        mode:
+          type: string
+          enum: [half_even, half_up, half_down, half_ceiling, half_floor, up, down, ceiling, floor]
+    DateStep:
+      type: object
+      required: [calendar, locale]
+      properties:
+        calendar:
+          type: string
+          enum: [chinese, dangi, hebrew, islamic-umalqura, islamic-civil, islamic-tbla, persian, buddhist, roc, japanese, coptic, ethiopic, ethioaa, indian]
+          description: The calendars of calendar's parseCalendarDate
+        locale: {type: string, maxLength: 35}
+    PivotRequest:
+      type: object
+      required: [table, index, key, value]
+      properties:
+        table: {$ref: '#/components/schemas/Table'}
+        index:
+          type: array
+          maxItems: 1000
+          items: {type: string}
+        key: {type: string, description: The column whose cells become the new columns}
+        value: {type: string}
+        aggregate:
+          type: string
+          enum: [none, first, last, count, sum, min, max]
+          default: none
+        fill: {type: string, default: ''}
+        nulls: {$ref: '#/components/schemas/Nulls'}
+    UnpivotRequest:
+      type: object
+      required: [table, id, key_name, value_name]
+      properties:
+        table: {$ref: '#/components/schemas/Table'}
+        id:
+          type: array
+          maxItems: 100000
+          items: {type: string}
+        columns:
+          type: array
+          maxItems: 100000
+          items: {type: string}
+        key_name: {type: string}
+        value_name: {type: string}
+        drop_nulls: {type: boolean, default: false}
+        nulls: {$ref: '#/components/schemas/Nulls'}
+    SplitRequest:
+      type: object
+      required: [table]
+      description: Exactly one of rows_per_part and by
+      properties:
+        table: {$ref: '#/components/schemas/Table'}
+        rows_per_part: {type: integer, minimum: 1}
+        by:
+          type: array
+          minItems: 1
+          maxItems: 1000
+          items: {type: string}
+    Split:
+      type: object
+      required: [parts]
+      properties:
+        parts:
+          type: array
+          items: {$ref: '#/components/schemas/Part'}
+    Part:
+      type: object
+      required: [table]
+      properties:
+        key:
+          type: array
+          items: {type: string}
+        table: {$ref: '#/components/schemas/Table'}
+    MergeRequest:
+      type: object
+      required: [tables, mode]
+      properties:
+        tables:
+          type: array
+          minItems: 1
+          maxItems: 10000
+          items: {$ref: '#/components/schemas/Table'}
+        mode:
+          type: string
+          enum: [append, join]
+        columns:
+          type: string
+          enum: [union, same]
+          default: union
+          description: append only
+        keys:
+          type: array
+          maxItems: 1000
+          items: {type: string}
+          description: join only, at least one
+        how:
+          type: string
+          enum: [inner, left, full]
+          default: inner
+          description: join only

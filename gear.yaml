@@ -3,7 +3,16 @@ category: C7
 language: go
 license: Apache-2.0
 contract: contract/openapi.yaml
-operations: {}
+operations:
+  detectLayout: {call: request}
+  profileColumns: {call: request}
+  validateRows: {call: request}
+  mapTable: {call: request}
+  normalizeColumns: {call: request}
+  pivotTable: {call: request}
+  unpivotTable: {call: request}
+  splitTable: {call: request}
+  mergeTables: {call: request}
 config:
   type: object
   additionalProperties: false
@@ -11,11 +20,16 @@ config:
     lazy:
       type: array
       items: {type: string}
-      description: Load units loaded on first use instead of at start-up, as path.Match patterns (gearkit's serve --config FILE).
+      description: >-
+        Load units loaded on first use instead of at start-up, as path.Match patterns (gearkit's serve --config FILE):
+        quantity and calendar, the Gears normalizeColumns calls for units and dates (which of their own units load
+        lazily is their configs' lazy, under needs.<Gear>).
     needs:
       type: object
       additionalProperties: false
-      properties: {}
+      properties:
+        quantity: {type: object, description: The config of the quantity Gear, in the shape of its gear.yaml config}
+        calendar: {type: object, description: The config of the calendar Gear, in the shape of its gear.yaml config}
       description: >-
         The configs of the Gears of the needs chain (gear.yaml needs, and theirs), one property per Gear name in the
         shape of that Gear's gear.yaml config; their data and model directories are not here but where setup installs
@@ -25,5 +39,7 @@ models: []
 data: []
 provided: []
 services: []
-needs: []
+needs:
+  - {gear: quantity, major: 0}
+  - {gear: calendar, major: 0}
 build_tags: []

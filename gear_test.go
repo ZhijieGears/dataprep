@@ -20,24 +20,47 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/ZhijieGears/calendar"
 	gearkit "github.com/ZhijieGears/gearkit/go"
 	"github.com/ZhijieGears/gearkit/go/datapack"
+	"github.com/ZhijieGears/quantity"
 	"go.yaml.in/yaml/v4"
 
 	"github.com/ZhijieGears/dataprep/internal/casejson"
 )
 
-func dataDir(t *testing.T) string {
+// installed installs this Gear's data in one directory and each needed Gear's (gear.yaml needs) in its own, as setup
+// does (.gears/data/<Gear>, launchpad docs/platform/gears.md section 3.3), and gives c with the needs chain's
+// directories.
+func installed(t *testing.T, c gearkit.Config) (string, gearkit.Config) {
 	t.Helper()
-	dir := t.TempDir()
-	if err := datapack.Install(dir, Manifest); err != nil {
+	own := t.TempDir()
+	if err := datapack.Install(own, Manifest); err != nil {
 		t.Fatal(err)
 	}
+	c.Needs = map[string]gearkit.Needed{}
+	for name, m := range map[string][]byte{"quantity": quantity.Manifest, "calendar": calendar.Manifest} {
+		dir := t.TempDir()
+		if err := datapack.Install(dir, m); err != nil {
+			t.Fatal(err)
+		}
+		c.Needs[name] = gearkit.Needed{Data: dir}
+	}
+	return own, c
+}
+
+func dataDir(t *testing.T) string {
+	t.Helper()
+	dir, _ := installed(t, gearkit.Config{})
 	return dir
 }
 
 func serverWith(t *testing.T, dir string, c gearkit.Config) *httptest.Server {
 	t.Helper()
+	if c.Needs == nil {
+		_, withNeeds := installed(t, c)
+		c.Needs = withNeeds.Needs
+	}
 	h, err := Open(dir, c)
 	if err != nil {
 		t.Fatal(err)
@@ -69,7 +92,10 @@ func paths(t *testing.T) map[string]string {
 var batch = map[string]struct {
 	field string
 	item  []string
-}{}
+}{
+	"detectLayout": {}, "profileColumns": {}, "validateRows": {}, "mapTable": {}, "normalizeColumns": {},
+	"pivotTable": {}, "unpivotTable": {}, "splitTable": {}, "mergeTables": {},
+}
 
 func item(c map[string]any, keys []string) any {
 	if len(keys) == 1 && !strings.Contains(keys[0], ":") {
@@ -161,9 +187,9 @@ func TestManifestListsEveryOperation(t *testing.T) {
 }
 
 func TestServes(t *testing.T) {
-	dir := dataDir(t)
+	dir, c := installed(t, gearkit.Config{})
 	if len(paths(t)) == 0 {
-		if _, err := Open(dir, gearkit.Config{}); err == nil {
+		if _, err := Open(dir, c); err == nil {
 			t.Fatal("the Gear starts without any operation in its contract")
 		}
 		return
@@ -209,14 +235,16 @@ func TestCasesOverHTTP(t *testing.T) {
 
 // unitCase names, for every load unit New registers, one case that uses it: the file in tests/cases and the case's
 // note (launchpad docs/platform/performance.md section 2: one case per unit).
-var unitCase = map[string]struct{ file, note string }{}
+var unitCase = map[string]struct{ file, note string }{
+	"quantity": {"normalizeColumns.json", "units: numbers in a given unit, through quantity's convertUnits"},
+	"calendar": {"normalizeColumns.json", "dates: Japanese era dates through calendar's parseCalendarDate"},
+}
 
 // In the lazy mode each unit loads on its first use, and several requests using it first at once are safe
 // (launchpad docs/platform/performance.md section 2); gearcheck -race runs this under the race detector in CI.
 func TestLazyUnitsLoadOnFirstUse(t *testing.T) {
 	paths, _ := caseFiles(t)
-	dir := dataDir(t)
-	lazy := gearkit.LoadModes()["lazy"]
+	dir, lazy := installed(t, gearkit.LoadModes()["lazy"])
 	_, units, err := New(dir, lazy)
 	if len(paths) == 0 {
 		return
@@ -436,7 +464,77 @@ func maxItems(t *testing.T, path, field string) int {
 var rejected = []struct {
 	name, path string
 	body       any
-}{}
+}{
+	{"layout without rows", "/tables/layout", map[string]any{}},
+	{"merge with an unknown mode", "/tables/merge", map[string]any{"tables": []any{map[string]any{"columns": []string{}, "rows": []any{}}}, "mode": "zip"}},
+	{"a rule of an unknown type", "/tables/validate", map[string]any{"table": map[string]any{"columns": []string{"a"}, "rows": []any{}}, "rules": []any{map[string]any{"column": "a", "type": "money"}}}},
+}
+
+func tableOf(columns []string, rows ...[]string) map[string]any {
+	if rows == nil {
+		rows = [][]string{}
+	}
+	return map[string]any{"columns": columns, "rows": rows}
+}
+
+// Requests the data cannot answer are refused with the dataprep.* codes of contract/openapi.yaml.
+func TestRefusedRequests(t *testing.T) {
+	s := serverWith(t, dataDir(t), gearkit.Config{})
+	ab := tableOf([]string{"a", "b"}, []string{"1", "2"})
+	for _, c := range []struct {
+		name, path, code string
+		body             any
+	}{
+		{"unknown column", "/tables/pivot", "dataprep.unknown_column", map[string]any{"table": ab, "index": []string{}, "key": "a", "value": "c"}},
+		{"unknown column in a rule", "/tables/validate", "dataprep.unknown_column", map[string]any{"table": ab, "rules": []any{map[string]any{"column": "c"}}}},
+		{"unknown column in a condition", "/tables/validate", "dataprep.unknown_column", map[string]any{"table": ab, "rules": []any{map[string]any{"column": "a", "when": []any{map[string]any{"column": "z", "is": "present"}}}}}},
+		{"duplicate column", "/tables/map", "dataprep.duplicate_column", map[string]any{"table": tableOf([]string{"a", "a"}), "columns": []any{}}},
+		{"extra cells", "/tables/unpivot", "dataprep.extra_cells", map[string]any{"table": tableOf([]string{"a"}, []string{"1", "2"}), "id": []string{}, "key_name": "k", "value_name": "v"}},
+		{"bad pattern", "/tables/validate", "dataprep.invalid_rule", map[string]any{"table": ab, "rules": []any{map[string]any{"column": "a", "pattern": "("}}}},
+		{"minimum without a type", "/tables/validate", "dataprep.invalid_rule", map[string]any{"table": ab, "rules": []any{map[string]any{"column": "a", "minimum": "1"}}}},
+		{"minimum not of the type", "/tables/validate", "dataprep.invalid_rule", map[string]any{"table": ab, "rules": []any{map[string]any{"column": "a", "type": "date", "minimum": "1"}}}},
+		{"equals without a value", "/tables/validate", "dataprep.invalid_rule", map[string]any{"table": ab, "rules": []any{map[string]any{"column": "a", "when": []any{map[string]any{"column": "b", "is": "equals"}}}}}},
+		{"reference value of the wrong width", "/tables/validate", "dataprep.invalid_rule", map[string]any{"table": ab, "references": []any{map[string]any{"columns": []string{"a"}, "values": [][]string{{"1", "2"}}}}}},
+		{"map column with two sources", "/tables/map", "dataprep.invalid_rule", map[string]any{"table": ab, "columns": []any{map[string]any{"name": "x", "from": "a", "value": "1"}}}},
+		{"map output names repeated", "/tables/map", "dataprep.column_conflict", map[string]any{"table": ab, "columns": []any{map[string]any{"name": "x", "from": "a"}, map[string]any{"name": "x", "from": "b"}}}},
+		{"normalize a column twice", "/tables/normalize", "dataprep.invalid_rule", map[string]any{"table": ab, "columns": []any{map[string]any{"column": "a", "steps": []any{map[string]any{"op": "trim"}}}, map[string]any{"column": "a", "steps": []any{map[string]any{"op": "trim"}}}}}},
+		{"unit step without unit", "/tables/normalize", "dataprep.invalid_rule", map[string]any{"table": ab, "columns": []any{map[string]any{"column": "a", "steps": []any{map[string]any{"op": "unit"}}}}}},
+		{"bad language", "/tables/normalize", "dataprep.invalid_rule", map[string]any{"table": ab, "columns": []any{map[string]any{"column": "a", "steps": []any{map[string]any{"op": "upper", "language": "not a tag"}}}}}},
+		{"pivot key in the index", "/tables/pivot", "dataprep.invalid_rule", map[string]any{"table": ab, "index": []string{"a"}, "key": "a", "value": "b"}},
+		{"pivot key equal to an index name", "/tables/pivot", "dataprep.column_conflict", map[string]any{"table": tableOf([]string{"i", "k", "v"}, []string{"1", "i", "2"}), "index": []string{"i"}, "key": "k", "value": "v"}},
+		{"unpivot names repeated", "/tables/unpivot", "dataprep.column_conflict", map[string]any{"table": ab, "id": []string{"a"}, "key_name": "a", "value_name": "v"}},
+		{"unpivot an id", "/tables/unpivot", "dataprep.invalid_rule", map[string]any{"table": ab, "id": []string{"a"}, "columns": []string{"a"}, "key_name": "k", "value_name": "v"}},
+		{"split with both", "/tables/split", "dataprep.invalid_rule", map[string]any{"table": ab, "rows_per_part": 1, "by": []string{"a"}}},
+		{"split with neither", "/tables/split", "dataprep.invalid_rule", map[string]any{"table": ab}},
+		{"join without keys", "/tables/merge", "dataprep.invalid_rule", map[string]any{"tables": []any{ab}, "mode": "join"}},
+		{"join columns in two tables", "/tables/merge", "dataprep.column_conflict", map[string]any{"tables": []any{ab, ab}, "mode": "join", "keys": []string{"a"}}},
+		{"append not the same columns", "/tables/merge", "dataprep.column_conflict", map[string]any{"tables": []any{ab, tableOf([]string{"a"})}, "mode": "append", "columns": "same"}},
+	} {
+		code, ct, body, err := post(s.URL+c.path, c.body)
+		var p map[string]any
+		_ = json.Unmarshal(body, &p)
+		if err != nil || code != http.StatusBadRequest || ct != "application/problem+json" || p["code"] != c.code || p["retryable"] != false {
+			t.Errorf("%s: %d %s %s", c.name, code, ct, body)
+		}
+	}
+}
+
+// normalizeColumns answers gear.data_missing when a needed Gear's data package is not installed, and the other
+// operations work (launchpad docs/platform/gears.md section 3.3).
+func TestNeededDataMissing(t *testing.T) {
+	dir, c := installed(t, gearkit.Config{})
+	c.Needs["quantity"] = gearkit.Needed{Data: t.TempDir()}
+	s := serverWith(t, dir, c)
+	req := map[string]any{"table": tableOf([]string{"w"}, []string{"1"}), "columns": []any{map[string]any{"column": "w", "steps": []any{map[string]any{"op": "unit", "unit": map[string]any{"from": "pound", "to": "kilogram"}}}}}}
+	code, _, body, err := post(s.URL+"/tables/normalize", req)
+	if err != nil || code != http.StatusServiceUnavailable || !strings.Contains(string(body), gearkit.CodeDataMissing) {
+		t.Errorf("units without quantity's data: %d %s %v", code, body, err)
+	}
+	code, _, body, err = post(s.URL+"/tables/split", map[string]any{"table": tableOf([]string{"w"}, []string{"1"}), "rows_per_part": 1})
+	if err != nil || code != http.StatusOK {
+		t.Errorf("split without quantity's data: %d %s %v", code, body, err)
+	}
+}
 
 func TestRejectedRequests(t *testing.T) {
 	server := sync.OnceValue(func() *httptest.Server { return serverWith(t, dataDir(t), gearkit.Config{}) })

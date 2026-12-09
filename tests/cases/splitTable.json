@@ -1,0 +1,465 @@
+{
+ "cases": [
+  {
+   "note": "by rows: the last part shorter",
+   "parts": [
+    {
+     "table": {
+      "columns": [
+       "country",
+       "city",
+       "n"
+      ],
+      "rows": [
+       [
+        "ES",
+        "Madrid",
+        "1"
+       ],
+       [
+        "FR",
+        "Paris",
+        "2"
+       ]
+      ]
+     }
+    },
+    {
+     "table": {
+      "columns": [
+       "country",
+       "city",
+       "n"
+      ],
+      "rows": [
+       [
+        "ES",
+        "Sevilla",
+        "3"
+       ],
+       [
+        "ES",
+        "Madrid",
+        "4"
+       ]
+      ]
+     }
+    },
+    {
+     "table": {
+      "columns": [
+       "country",
+       "city",
+       "n"
+      ],
+      "rows": [
+       [
+        "PE",
+        "Lima",
+        "5"
+       ]
+      ]
+     }
+    }
+   ],
+   "request": {
+    "rows_per_part": 2,
+    "table": {
+     "columns": [
+      "country",
+      "city",
+      "n"
+     ],
+     "rows": [
+      [
+       "ES",
+       "Madrid",
+       "1"
+      ],
+      [
+       "FR",
+       "Paris",
+       "2"
+      ],
+      [
+       "ES",
+       "Sevilla",
+       "3"
+      ],
+      [
+       "ES",
+       "Madrid",
+       "4"
+      ],
+      [
+       "PE",
+       "Lima",
+       "5"
+      ]
+     ]
+    }
+   },
+   "source": "reference"
+  },
+  {
+   "note": "by rows: one part",
+   "parts": [
+    {
+     "table": {
+      "columns": [
+       "country",
+       "city",
+       "n"
+      ],
+      "rows": [
+       [
+        "ES",
+        "Madrid",
+        "1"
+       ],
+       [
+        "FR",
+        "Paris",
+        "2"
+       ],
+       [
+        "ES",
+        "Sevilla",
+        "3"
+       ],
+       [
+        "ES",
+        "Madrid",
+        "4"
+       ],
+       [
+        "PE",
+        "Lima",
+        "5"
+       ]
+      ]
+     }
+    }
+   ],
+   "request": {
+    "rows_per_part": 10,
+    "table": {
+     "columns": [
+      "country",
+      "city",
+      "n"
+     ],
+     "rows": [
+      [
+       "ES",
+       "Madrid",
+       "1"
+      ],
+      [
+       "FR",
+       "Paris",
+       "2"
+      ],
+      [
+       "ES",
+       "Sevilla",
+       "3"
+      ],
+      [
+       "ES",
+       "Madrid",
+       "4"
+      ],
+      [
+       "PE",
+       "Lima",
+       "5"
+      ]
+     ]
+    }
+   },
+   "source": "reference"
+  },
+  {
+   "note": "by rows: no rows, no parts",
+   "parts": [],
+   "request": {
+    "rows_per_part": 3,
+    "table": {
+     "columns": [
+      "country",
+      "city",
+      "n"
+     ],
+     "rows": []
+    }
+   },
+   "source": "reference"
+  },
+  {
+   "note": "by one key column",
+   "parts": [
+    {
+     "key": [
+      "ES"
+     ],
+     "table": {
+      "columns": [
+       "country",
+       "city",
+       "n"
+      ],
+      "rows": [
+       [
+        "ES",
+        "Madrid",
+        "1"
+       ],
+       [
+        "ES",
+        "Sevilla",
+        "3"
+       ],
+       [
+        "ES",
+        "Madrid",
+        "4"
+       ]
+      ]
+     }
+    },
+    {
+     "key": [
+      "FR"
+     ],
+     "table": {
+      "columns": [
+       "country",
+       "city",
+       "n"
+      ],
+      "rows": [
+       [
+        "FR",
+        "Paris",
+        "2"
+       ]
+      ]
+     }
+    },
+    {
+     "key": [
+      "PE"
+     ],
+     "table": {
+      "columns": [
+       "country",
+       "city",
+       "n"
+      ],
+      "rows": [
+       [
+        "PE",
+        "Lima",
+        "5"
+       ]
+      ]
+     }
+    }
+   ],
+   "request": {
+    "by": [
+     "country"
+    ],
+    "table": {
+     "columns": [
+      "country",
+      "city",
+      "n"
+     ],
+     "rows": [
+      [
+       "ES",
+       "Madrid",
+       "1"
+      ],
+      [
+       "FR",
+       "Paris",
+       "2"
+      ],
+      [
+       "ES",
+       "Sevilla",
+       "3"
+      ],
+      [
+       "ES",
+       "Madrid",
+       "4"
+      ],
+      [
+       "PE",
+       "Lima",
+       "5"
+      ]
+     ]
+    }
+   },
+   "source": "reference"
+  },
+  {
+   "note": "by two key columns, short rows read as empty",
+   "parts": [
+    {
+     "key": [
+      "ES",
+      "Madrid"
+     ],
+     "table": {
+      "columns": [
+       "country",
+       "city",
+       "n"
+      ],
+      "rows": [
+       [
+        "ES",
+        "Madrid",
+        "1"
+       ],
+       [
+        "ES",
+        "Madrid",
+        "4"
+       ]
+      ]
+     }
+    },
+    {
+     "key": [
+      "FR",
+      "Paris"
+     ],
+     "table": {
+      "columns": [
+       "country",
+       "city",
+       "n"
+      ],
+      "rows": [
+       [
+        "FR",
+        "Paris",
+        "2"
+       ]
+      ]
+     }
+    },
+    {
+     "key": [
+      "ES",
+      "Sevilla"
+     ],
+     "table": {
+      "columns": [
+       "country",
+       "city",
+       "n"
+      ],
+      "rows": [
+       [
+        "ES",
+        "Sevilla",
+        "3"
+       ]
+      ]
+     }
+    },
+    {
+     "key": [
+      "PE",
+      "Lima"
+     ],
+     "table": {
+      "columns": [
+       "country",
+       "city",
+       "n"
+      ],
+      "rows": [
+       [
+        "PE",
+        "Lima",
+        "5"
+       ]
+      ]
+     }
+    },
+    {
+     "key": [
+      "PE",
+      ""
+     ],
+     "table": {
+      "columns": [
+       "country",
+       "city",
+       "n"
+      ],
+      "rows": [
+       [
+        "PE"
+       ]
+      ]
+     }
+    }
+   ],
+   "request": {
+    "by": [
+     "country",
+     "city"
+    ],
+    "table": {
+     "columns": [
+      "country",
+      "city",
+      "n"
+     ],
+     "rows": [
+      [
+       "ES",
+       "Madrid",
+       "1"
+      ],
+      [
+       "FR",
+       "Paris",
+       "2"
+      ],
+      [
+       "ES",
+       "Sevilla",
+       "3"
+      ],
+      [
+       "ES",
+       "Madrid",
+       "4"
+      ],
+      [
+       "PE",
+       "Lima",
+       "5"
+      ],
+      [
+       "PE"
+      ]
+     ]
+    }
+   },
+   "source": "reference"
+  }
+ ],
+ "operation": "splitTable"
+}

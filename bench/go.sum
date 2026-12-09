@@ -1,7 +1,11 @@
+github.com/ZhijieGears/calendar v0.13.0 h1:/pg8pMxM4E6kKXcWbyndnYql3cJ60hosUXnqCmgbj+8=
+github.com/ZhijieGears/calendar v0.13.0/go.mod h1:SY9SwCwJY1lCTgN1b7lcMuS2rQa8f/vXkVnB2bxTeA0=
 github.com/ZhijieGears/devkit/go v0.16.2 h1:x6U359H9lZ653PWagpOQdcox5+rNMPxsPbRuaiuTmus=
 github.com/ZhijieGears/devkit/go v0.16.2/go.mod h1:PP+5/ZLPkJgU3gdPQoIf4XJOVowAGXrJ35RWKHynSG8=
 github.com/ZhijieGears/gearkit/go v0.6.0 h1:taQ2kxGNhBGJ1ugw3Ug6c70ALaBAkwg2NecEJq1reio=
 github.com/ZhijieGears/gearkit/go v0.6.0/go.mod h1:Ie5lA92LXoOpYzluv59nfm7RlvFhnVKU15tnok3voSA=
+github.com/ZhijieGears/quantity v0.2.0 h1:PSIh7qO0NRcQxObef75JhEKrSV6ftaNmVETJOcc4yl0=
+github.com/ZhijieGears/quantity v0.2.0/go.mod h1:zlO3U7MO4O/iASQIQHRtxPNof/jxNz39E7Q9XEn0VvE=
 github.com/cespare/xxhash/v2 v2.3.0 h1:UL815xU9SqsFlibzuggzjXhog7bL6oX9BbNZnL2UFvs=
 github.com/cespare/xxhash/v2 v2.3.0/go.mod h1:VGX0DQ3Q6kWi7AoAeZDth3/j3BFtOZR5XLFGgcrjCOs=
 github.com/dlclark/regexp2/v2 v2.13.3 h1:yaOp65mbYbiTPk4kYd3MLa35486bjjHC4PYxaojrRCY=

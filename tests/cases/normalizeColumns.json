@@ -1,0 +1,491 @@
+{
+ "cases": [
+  {
+   "note": "white space, case and Unicode forms",
+   "problems": [],
+   "request": {
+    "columns": [
+     {
+      "column": "name",
+      "steps": [
+       {
+        "op": "collapse_space"
+       },
+       {
+        "op": "title"
+       }
+      ]
+     },
+     {
+      "column": "city",
+      "steps": [
+       {
+        "op": "trim"
+       },
+       {
+        "language": "tr",
+        "op": "upper"
+       }
+      ]
+     },
+     {
+      "column": "code",
+      "steps": [
+       {
+        "op": "nfkc"
+       },
+       {
+        "op": "lower"
+       }
+      ]
+     }
+    ],
+    "table": {
+     "columns": [
+      "name",
+      "city",
+      "code"
+     ],
+     "rows": [
+      [
+       "  ana  maría ",
+       "istanbul",
+       "ＡＢＣ－１２３"
+      ],
+      [
+       "\tBO SMITH",
+       "İzmir",
+       "ｶﾀｶﾅ"
+      ],
+      [
+       "",
+       "ankara",
+       "é"
+      ]
+     ]
+    }
+   },
+   "source": "reference",
+   "table": {
+    "columns": [
+     "name",
+     "city",
+     "code"
+    ],
+    "rows": [
+     [
+      "Ana María",
+      "İSTANBUL",
+      "abc-123"
+     ],
+     [
+      "Bo Smith",
+      "İZMİR",
+      "カタカナ"
+     ],
+     [
+      "",
+      "ANKARA",
+      "é"
+     ]
+    ]
+   }
+  },
+  {
+   "note": "nfc composes; lower in Turkish",
+   "problems": [],
+   "request": {
+    "columns": [
+     {
+      "column": "w",
+      "steps": [
+       {
+        "op": "nfc"
+       },
+       {
+        "language": "tr",
+        "op": "lower"
+       }
+      ]
+     }
+    ],
+    "table": {
+     "columns": [
+      "w"
+     ],
+     "rows": [
+      [
+       "éte"
+      ],
+      [
+       "DİYARBAKIR"
+      ]
+     ]
+    }
+   },
+   "source": "reference",
+   "table": {
+    "columns": [
+     "w"
+    ],
+    "rows": [
+     [
+      "éte"
+     ],
+     [
+      "diyarbakır"
+     ]
+    ]
+   }
+  },
+  {
+   "note": "units: numbers in a given unit, through quantity's convertUnits",
+   "problems": [
+    {
+     "code": "unit",
+     "column": "weight",
+     "detail": "not_a_number",
+     "row": 3,
+     "rule": 0,
+     "value": "heavy"
+    }
+   ],
+   "request": {
+    "columns": [
+     {
+      "column": "weight",
+      "steps": [
+       {
+        "op": "unit",
+        "unit": {
+         "from": "pound",
+         "to": "kilogram"
+        }
+       }
+      ]
+     }
+    ],
+    "table": {
+     "columns": [
+      "item",
+      "weight"
+     ],
+     "rows": [
+      [
+       "a",
+       "2"
+      ],
+      [
+       "b",
+       "1.5"
+      ],
+      [
+       "c",
+       ""
+      ],
+      [
+       "d",
+       "heavy"
+      ],
+      [
+       "e",
+       "2"
+      ]
+     ]
+    }
+   },
+   "source": "reference",
+   "table": {
+    "columns": [
+     "item",
+     "weight"
+    ],
+    "rows": [
+     [
+      "a",
+      "0.90718474"
+     ],
+     [
+      "b",
+      "0.680388555"
+     ],
+     [
+      "c",
+      ""
+     ],
+     [
+      "d",
+      "heavy"
+     ],
+     [
+      "e",
+      "0.90718474"
+     ]
+    ]
+   }
+  },
+  {
+   "note": "units: quantities with their unit, through quantity's calculateQuantities; trimmed first",
+   "problems": [
+    {
+     "code": "unit",
+     "column": "length",
+     "detail": "incompatible_units",
+     "row": 3,
+     "rule": 1,
+     "value": "5 kilogram"
+    },
+    {
+     "code": "unit",
+     "column": "length",
+     "detail": "not_an_expression",
+     "row": 4,
+     "rule": 1,
+     "value": "long"
+    }
+   ],
+   "request": {
+    "columns": [
+     {
+      "column": "length",
+      "steps": [
+       {
+        "op": "trim"
+       },
+       {
+        "op": "unit",
+        "unit": {
+         "to": "meter"
+        }
+       },
+       {
+        "op": "upper"
+       }
+      ]
+     }
+    ],
+    "table": {
+     "columns": [
+      "length"
+     ],
+     "rows": [
+      [
+       " 3 foot"
+      ],
+      [
+       "3 foot + 2 inch"
+      ],
+      [
+       "12 inch"
+      ],
+      [
+       "5 kilogram"
+      ],
+      [
+       "long"
+      ],
+      [
+       "250 centimeter"
+      ]
+     ]
+    }
+   },
+   "source": "reference",
+   "table": {
+    "columns": [
+     "length"
+    ],
+    "rows": [
+     [
+      "0.9144"
+     ],
+     [
+      "0.9652"
+     ],
+     [
+      "0.3048"
+     ],
+     [
+      "5 kilogram"
+     ],
+     [
+      "long"
+     ],
+     [
+      "2.5"
+     ]
+    ]
+   }
+  },
+  {
+   "note": "dates: Japanese era dates through calendar's parseCalendarDate",
+   "problems": [
+    {
+     "code": "date",
+     "column": "d",
+     "detail": "date",
+     "row": 2,
+     "rule": 0,
+     "value": "2026/12/09"
+    }
+   ],
+   "request": {
+    "columns": [
+     {
+      "column": "d",
+      "steps": [
+       {
+        "date": {
+         "calendar": "japanese",
+         "locale": "ja"
+        },
+        "op": "date"
+       }
+      ]
+     }
+    ],
+    "nulls": [
+     "-"
+    ],
+    "table": {
+     "columns": [
+      "d"
+     ],
+     "rows": [
+      [
+       "令和8年12月9日"
+      ],
+      [
+       "平成31年4月30日"
+      ],
+      [
+       "2026/12/09"
+      ],
+      [
+       "-"
+      ]
+     ]
+    }
+   },
+   "source": "reference",
+   "table": {
+    "columns": [
+     "d"
+    ],
+    "rows": [
+     [
+      "2026-12-09"
+     ],
+     [
+      "2019-04-30"
+     ],
+     [
+      "2026/12/09"
+     ],
+     [
+      "-"
+     ]
+    ]
+   }
+  },
+  {
+   "note": "dates: Minguo dates, long and short formats; problems in row order across columns",
+   "problems": [
+    {
+     "code": "unit",
+     "column": "w",
+     "detail": "not_a_number",
+     "row": 1,
+     "rule": 0,
+     "value": "x"
+    },
+    {
+     "code": "unit",
+     "column": "w",
+     "detail": "not_a_number",
+     "row": 2,
+     "rule": 0,
+     "value": "y"
+    },
+    {
+     "code": "date",
+     "column": "d",
+     "detail": "date",
+     "row": 2,
+     "rule": 0,
+     "value": "115/12/9"
+    }
+   ],
+   "request": {
+    "columns": [
+     {
+      "column": "w",
+      "steps": [
+       {
+        "op": "unit",
+        "unit": {
+         "from": "jin-cn",
+         "to": "kilogram"
+        }
+       }
+      ]
+     },
+     {
+      "column": "d",
+      "steps": [
+       {
+        "date": {
+         "calendar": "roc",
+         "locale": "zh-Hant-TW"
+        },
+        "op": "date"
+       }
+      ]
+     }
+    ],
+    "table": {
+     "columns": [
+      "d",
+      "w"
+     ],
+     "rows": [
+      [
+       "民國115年12月9日",
+       "1"
+      ],
+      [
+       "民國115/12/9",
+       "x"
+      ],
+      [
+       "115/12/9",
+       "y"
+      ]
+     ]
+    }
+   },
+   "source": "reference",
+   "table": {
+    "columns": [
+     "d",
+     "w"
+    ],
+    "rows": [
+     [
+      "2026-12-09",
+      "0.5"
+     ],
+     [
+      "2026-12-09",
+      "x"
+     ],
+     [
+      "115/12/9",
+      "y"
+     ]
+    ]
+   }
+  }
+ ],
+ "operation": "normalizeColumns"
+}

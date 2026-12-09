@@ -1,0 +1,287 @@
+{
+ "cases": [
+  {
+   "note": "join, codes with each unmapped policy, default and a constant",
+   "problems": [
+    {
+     "code": "unmapped",
+     "column": "gender",
+     "row": 2,
+     "value": "X"
+    }
+   ],
+   "request": {
+    "columns": [
+     {
+      "join": {
+       "columns": [
+        "Nombre",
+        "Apellido"
+       ]
+      },
+      "name": "full_name"
+     },
+     {
+      "codes": [
+       {
+        "from": "M",
+        "to": "female"
+       },
+       {
+        "from": "H",
+        "to": "male"
+       }
+      ],
+      "from": "Sexo",
+      "name": "gender",
+      "unmapped": "problem"
+     },
+     {
+      "codes": [
+       {
+        "from": "es",
+        "to": "ES"
+       },
+       {
+        "from": "fr",
+        "to": "FR"
+       }
+      ],
+      "default": "unknown",
+      "from": "Pais",
+      "name": "country"
+     },
+     {
+      "name": "source",
+      "value": "import-7"
+     },
+     {
+      "codes": [
+       {
+        "from": "vip",
+        "to": "VIP"
+       }
+      ],
+      "from": "Notas",
+      "name": "note",
+      "unmapped": "empty"
+     }
+    ],
+    "table": {
+     "columns": [
+      "Nombre",
+      "Apellido",
+      "Sexo",
+      "Pais",
+      "Notas"
+     ],
+     "rows": [
+      [
+       "Ana",
+       "García",
+       "M",
+       "es",
+       ""
+      ],
+      [
+       "Luis",
+       "",
+       "H",
+       "fr",
+       "vip"
+      ],
+      [
+       "",
+       "Pérez",
+       "X",
+       "",
+       "n"
+      ]
+     ]
+    }
+   },
+   "source": "reference",
+   "table": {
+    "columns": [
+     "full_name",
+     "gender",
+     "country",
+     "source",
+     "note"
+    ],
+    "rows": [
+     [
+      "Ana García",
+      "female",
+      "ES",
+      "import-7",
+      ""
+     ],
+     [
+      "Luis",
+      "male",
+      "FR",
+      "import-7",
+      "VIP"
+     ],
+     [
+      "Pérez",
+      "X",
+      "unknown",
+      "import-7",
+      ""
+     ]
+    ]
+   }
+  },
+  {
+   "note": "rename, reorder and drop columns; a join with a separator",
+   "problems": [],
+   "request": {
+    "columns": [
+     {
+      "from": "Apellido",
+      "name": "b"
+     },
+     {
+      "from": "Nombre",
+      "name": "a"
+     },
+     {
+      "join": {
+       "columns": [
+        "Pais",
+        "Sexo"
+       ],
+       "separator": "-"
+      },
+      "name": "code"
+     }
+    ],
+    "table": {
+     "columns": [
+      "Nombre",
+      "Apellido",
+      "Sexo",
+      "Pais",
+      "Notas"
+     ],
+     "rows": [
+      [
+       "Ana",
+       "García",
+       "M",
+       "es",
+       ""
+      ],
+      [
+       "Luis",
+       "",
+       "H",
+       "fr",
+       "vip"
+      ],
+      [
+       "",
+       "Pérez",
+       "X",
+       "",
+       "n"
+      ]
+     ]
+    }
+   },
+   "source": "reference",
+   "table": {
+    "columns": [
+     "b",
+     "a",
+     "code"
+    ],
+    "rows": [
+     [
+      "García",
+      "Ana",
+      "es-M"
+     ],
+     [
+      "",
+      "Luis",
+      "fr-H"
+     ],
+     [
+      "Pérez",
+      "",
+      "X"
+     ]
+    ]
+   }
+  },
+  {
+   "note": "custom nulls; the first code with a from wins; defaults are not recoded",
+   "problems": [],
+   "request": {
+    "columns": [
+     {
+      "codes": [
+       {
+        "from": "one",
+        "to": "1"
+       },
+       {
+        "from": "one",
+        "to": "uno"
+       }
+      ],
+      "default": "0",
+      "from": "v",
+      "name": "v"
+     }
+    ],
+    "nulls": [
+     "-"
+    ],
+    "table": {
+     "columns": [
+      "v"
+     ],
+     "rows": [
+      [
+       "one"
+      ],
+      [
+       "-"
+      ],
+      [
+       "two"
+      ],
+      [
+       ""
+      ]
+     ]
+    }
+   },
+   "source": "reference",
+   "table": {
+    "columns": [
+     "v"
+    ],
+    "rows": [
+     [
+      "1"
+     ],
+     [
+      "0"
+     ],
+     [
+      "two"
+     ],
+     [
+      ""
+     ]
+    ]
+   }
+  }
+ ],
+ "operation": "mapTable"
+}
