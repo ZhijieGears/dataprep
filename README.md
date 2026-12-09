@@ -56,12 +56,25 @@
   - 逐行校验比 Table Schema 规范作者的 frictionless-py 5.21.0：它能表达的 7 个用例逐条一致。
   - 剖析、映射、空白与大小写、透视、拆分与按键合并比 pandas 3.1.2，一致。
   - 逆透视与追加合并比 Miller 6.23.0，在 `bench/compare` 的正确性测试里直接跑。
-- **要计时的部分**：字段与码值映射、逆透视、拆分、追加合并、按键合并。这几个部分除了自己写的，还有进程内的 Go 候选用例全过：SQLite 翻译成的纯 Go（go-sqlite3，表装进内存里的 SQLite、一条 SQL），逆透视与追加合并有 Miller，拆分与追加合并有 golars。
+- **计时的结论**：映射、逆透视、拆分、追加合并、按键合并这五个部分，还有进程内的 Go 候选用例全过，同条件计时后都选自己写的。每个用例的耗时（两轮，含一张 2 万行的表；`bench/results/2026-12-09-6de7f91`，性能电源模式；别的程序两轮分别用了 1.85 与 2.94 个核，差距远大于这个干扰）：
+
+  | 部分 | 自己写 | 别的候选 |
+  | --- | --- | --- |
+  | 映射 | 0.50/0.57 ms | go-sqlite3 13.1/14.2 ms |
+  | 逆透视 | 0.12/0.13 ms | Miller 3.5 ms，go-sqlite3 4.0 ms |
+  | 拆分 | 0.15/0.16 ms | golars 0.48/0.53 ms，go-sqlite3 9.7/10.7 ms |
+  | 追加合并 | 0.24/0.28 ms | golars 0.40/0.47 ms，Miller 2.0/2.3 ms，go-sqlite3 7.0/7.9 ms |
+  | 按键合并 | 0.57/0.63 ms | go-sqlite3 9.1/10.4 ms |
+
+  - 分配的内存也是自己写的最少，只有按键合并与 go-sqlite3 相当。
+  - 常驻内存约 0.15 MB，是 Gear 本身固定的部分，不随表变大。SQLite 与 golars 约 0.08–0.10 MB；Miller 12.5 MB，是它包初始化时建的表。
+  - SQL 引擎这条路要把每格装进引擎再读出，这一步就比整个操作多。所以同源的 filesql（另一种 SQLite 翻译）与 go-mysql-server 不再测。
+- **加载**（`gearbench -load`，一轮）：两个加载单位都在启动时加载，共 2.1 ms、0.30 MB 堆。其中 calendar 1.10 ms、0.27 MB，quantity 0.93 ms、0.03 MB。只用不到单位与日期的项目，可以把它们设成懒加载（`lazy: ["quantity", "calendar"]`）。
 - **其余部分只有自己写的通过适配，记“适配已定，不测”**，理由如下（每个候选的理由见 `candidates.yaml`）：
   - 别的语言的候选要另起运行时。跨进程传整张表这一步，就不少于在进程内处理它。
   - Go 的统计库（x/exp/stats、montanaflynn/stats、gonum）与 SQLite 的 SUM 都按浮点算。新加的用例（0.1 + 0.2，超过 2^53 的整数）守着契约要的精确十进制。
 - **剖析的均值与标准差**：由精确的和与方差只舍入一次到 float64，所以同一列得到同一个浮点数，用例按值精确比，不再用容差。
-- **什么时候该复测**：Go、Miller、go-sqlite3 或 golars 升级，或这几个部分的代码改了。DuckDB、frictionless 或 pandas 换大版本时，重跑 `tests/sources/*.sh` 再看差别。Miller v6.24.0 的 Go 模块因为测试数据的文件名打不成模块包，现在用 v6.23.0。
+- **什么时候该复测**：Go 升级、这五个部分的代码改了，或 golars 有了新的大版本时重测这五个部分（golars 是离得最近的候选，追加合并只差 1.6 倍）。quantity 或 calendar 升级时重量加载。DuckDB、frictionless 或 pandas 换大版本时，重跑 `tests/sources/*.sh` 再看差别。Miller v6.24.0 的 Go 模块因为测试数据的文件名打不成模块包，现在用 v6.23.0。
 
 用 devkit 的 `gearbench` 量（用法与 `bench/` 的约定见 devkit 的 README），原始输出在 `bench/results/`；报“可以测了”之前跑 `gearbench -check <部分名>…`。`bench/` 的分工：
 
