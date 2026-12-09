@@ -324,7 +324,7 @@ func refLayout(q layoutReq) m {
 	totalRows := []int{}
 	since := dataStart
 	for _, t := range data {
-		if !(t == dataEnd-1 || countNonBlank(rows[t+1]) == 0) {
+		if t != dataEnd-1 && countNonBlank(rows[t+1]) != 0 {
 			continue
 		}
 		var above []int

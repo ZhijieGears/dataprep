@@ -285,6 +285,17 @@ func normalizeCases() []any {
 		m{"column": "city", "steps": []any{m{"op": "trim"}, m{"op": "upper", "language": "tr"}}},
 		m{"column": "code", "steps": []any{m{"op": "nfkc"}, m{"op": "lower"}}},
 	}})
+	add("white space, case and width without a language", cols("name", "code", "city"), [][]string{
+		r("  ana  maría ", "ＡＢＣ－１２３", " lima "), r("bo\tsmith", "Ｘ１", "OSLO"), r("", "", "quito"),
+	}, []colSteps{
+		{"name", []stepReq{{op: "collapse_space"}, {op: "title"}}},
+		{"code", []stepReq{{op: "nfkc"}, {op: "lower"}}},
+		{"city", []stepReq{{op: "trim"}, {op: "upper"}}},
+	}, nil, m{"columns": []any{
+		m{"column": "name", "steps": []any{m{"op": "collapse_space"}, m{"op": "title"}}},
+		m{"column": "code", "steps": []any{m{"op": "nfkc"}, m{"op": "lower"}}},
+		m{"column": "city", "steps": []any{m{"op": "trim"}, m{"op": "upper"}}},
+	}})
 	add("nfc composes; lower in Turkish", cols("w"), [][]string{r("éte"), r("DİYARBAKIR")}, []colSteps{
 		{"w", []stepReq{{op: "nfc"}, {op: "lower", language: "tr"}}},
 	}, nil, m{"columns": []any{m{"column": "w", "steps": []any{m{"op": "nfc"}, m{"op": "lower", "language": "tr"}}}}})

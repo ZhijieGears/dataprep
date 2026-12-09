@@ -92,6 +92,96 @@
    }
   },
   {
+   "note": "white space, case and width without a language",
+   "problems": [],
+   "request": {
+    "columns": [
+     {
+      "column": "name",
+      "steps": [
+       {
+        "op": "collapse_space"
+       },
+       {
+        "op": "title"
+       }
+      ]
+     },
+     {
+      "column": "code",
+      "steps": [
+       {
+        "op": "nfkc"
+       },
+       {
+        "op": "lower"
+       }
+      ]
+     },
+     {
+      "column": "city",
+      "steps": [
+       {
+        "op": "trim"
+       },
+       {
+        "op": "upper"
+       }
+      ]
+     }
+    ],
+    "table": {
+     "columns": [
+      "name",
+      "code",
+      "city"
+     ],
+     "rows": [
+      [
+       "  ana  maría ",
+       "ＡＢＣ－１２３",
+       " lima "
+      ],
+      [
+       "bo\tsmith",
+       "Ｘ１",
+       "OSLO"
+      ],
+      [
+       "",
+       "",
+       "quito"
+      ]
+     ]
+    }
+   },
+   "source": "reference",
+   "table": {
+    "columns": [
+     "name",
+     "code",
+     "city"
+    ],
+    "rows": [
+     [
+      "Ana María",
+      "abc-123",
+      "LIMA"
+     ],
+     [
+      "Bo Smith",
+      "x1",
+      "OSLO"
+     ],
+     [
+      "",
+      "",
+      "QUITO"
+     ]
+    ]
+   }
+  },
+  {
    "note": "nfc composes; lower in Turkish",
    "problems": [],
    "request": {

@@ -1,0 +1,242 @@
+{
+ "reference": {
+  "name": "frictionless-py",
+  "version": "5.21.0",
+  "runtime": "Python 3.14.4",
+  "settings": "Resource(data).validate() with the case's rules as a Table Schema; references as a foreign key to an inline resource"
+ },
+ "entries": [
+  {
+   "note": "every kind of field constraint",
+   "errors": [
+    {
+     "type": "constraint-error",
+     "row": 3,
+     "field": "name",
+     "note": "constraint \"required\" is \"True\""
+    },
+    {
+     "type": "constraint-error",
+     "row": 3,
+     "field": "age",
+     "note": "constraint \"minimum\" is \"18\""
+    },
+    {
+     "type": "constraint-error",
+     "row": 3,
+     "field": "email",
+     "note": "constraint \"pattern\" is \"[^@\\s]+@[^@\\s]+\\.[a-z]+\""
+    },
+    {
+     "type": "type-error",
+     "row": 3,
+     "field": "joined",
+     "note": "type is \"date/default\""
+    },
+    {
+     "type": "type-error",
+     "row": 4,
+     "field": "age",
+     "note": "type is \"integer/default\""
+    },
+    {
+     "type": "constraint-error",
+     "row": 4,
+     "field": "country",
+     "note": "constraint \"enum\" is \"['ES', 'FR', 'DE']\""
+    },
+    {
+     "type": "constraint-error",
+     "row": 5,
+     "field": "name",
+     "note": "constraint \"maxLength\" is \"8\""
+    },
+    {
+     "type": "constraint-error",
+     "row": 5,
+     "field": "age",
+     "note": "constraint \"maximum\" is \"120\""
+    },
+    {
+     "type": "constraint-error",
+     "row": 5,
+     "field": "joined",
+     "note": "constraint \"minimum\" is \"2019-01-01\""
+    },
+    {
+     "type": "unique-error",
+     "row": 5,
+     "field": "id",
+     "note": "the same as in the row at position 4"
+    },
+    {
+     "type": "type-error",
+     "row": 6,
+     "field": "age",
+     "note": "type is \"integer/default\""
+    }
+   ]
+  },
+  {
+   "note": "max_problems lists the first problems and counts all",
+   "errors": [
+    {
+     "type": "constraint-error",
+     "row": 3,
+     "field": "name",
+     "note": "constraint \"required\" is \"True\""
+    },
+    {
+     "type": "constraint-error",
+     "row": 3,
+     "field": "age",
+     "note": "constraint \"minimum\" is \"18\""
+    },
+    {
+     "type": "constraint-error",
+     "row": 3,
+     "field": "email",
+     "note": "constraint \"pattern\" is \"[^@\\s]+@[^@\\s]+\\.[a-z]+\""
+    },
+    {
+     "type": "type-error",
+     "row": 3,
+     "field": "joined",
+     "note": "type is \"date/default\""
+    },
+    {
+     "type": "type-error",
+     "row": 4,
+     "field": "age",
+     "note": "type is \"integer/default\""
+    },
+    {
+     "type": "constraint-error",
+     "row": 4,
+     "field": "country",
+     "note": "constraint \"enum\" is \"['ES', 'FR', 'DE']\""
+    },
+    {
+     "type": "constraint-error",
+     "row": 5,
+     "field": "name",
+     "note": "constraint \"maxLength\" is \"8\""
+    },
+    {
+     "type": "constraint-error",
+     "row": 5,
+     "field": "age",
+     "note": "constraint \"maximum\" is \"120\""
+    },
+    {
+     "type": "constraint-error",
+     "row": 5,
+     "field": "joined",
+     "note": "constraint \"minimum\" is \"2019-01-01\""
+    },
+    {
+     "type": "unique-error",
+     "row": 5,
+     "field": "id",
+     "note": "the same as in the row at position 4"
+    },
+    {
+     "type": "type-error",
+     "row": 6,
+     "field": "age",
+     "note": "type is \"integer/default\""
+    }
+   ]
+  },
+  {
+   "note": "unique numbers compare by value; unique text exactly",
+   "errors": [
+    {
+     "type": "unique-error",
+     "row": 3,
+     "field": "n",
+     "note": "the same as in the row at position 2"
+    },
+    {
+     "type": "unique-error",
+     "row": 4,
+     "field": "n",
+     "note": "the same as in the row at position 3"
+    },
+    {
+     "type": "unique-error",
+     "row": 4,
+     "field": "t",
+     "note": "the same as in the row at position 2"
+    }
+   ]
+  },
+  {
+   "note": "unique keys and references skip rows with a null key cell",
+   "errors": [
+    {
+     "type": "foreign-key",
+     "row": 3,
+     "field": null,
+     "note": "for \"product\": values \"P9\" not found in the lookup table \"ref\" as \"product\""
+    },
+    {
+     "type": "primary-key",
+     "row": 4,
+     "field": null,
+     "note": "the same as in the row at position 2"
+    }
+   ]
+  },
+  {
+   "note": "short and long rows",
+   "errors": [
+    {
+     "type": "constraint-error",
+     "row": 3,
+     "field": "b",
+     "note": "constraint \"required\" is \"True\""
+    },
+    {
+     "type": "missing-cell",
+     "row": 3,
+     "field": "b",
+     "note": ""
+    },
+    {
+     "type": "extra-cell",
+     "row": 4,
+     "field": "",
+     "note": ""
+    }
+   ]
+  },
+  {
+   "note": "types: boolean, time, datetime, string",
+   "errors": [
+    {
+     "type": "type-error",
+     "row": 2,
+     "field": "b",
+     "note": "type is \"boolean/default\""
+    },
+    {
+     "type": "type-error",
+     "row": 2,
+     "field": "t",
+     "note": "type is \"time/default\""
+    },
+    {
+     "type": "type-error",
+     "row": 3,
+     "field": "dt",
+     "note": "type is \"datetime/default\""
+    }
+   ]
+  },
+  {
+   "note": "a valid table",
+   "errors": []
+  }
+ ]
+}

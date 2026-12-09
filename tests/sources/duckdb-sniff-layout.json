@@ -1,0 +1,174 @@
+{
+ "reference": {
+  "name": "DuckDB",
+  "version": "2.0.1",
+  "runtime": "Python 3.14.4",
+  "settings": "sniff_csv(path, sample_size = -1) on the case's rows written as CSV"
+ },
+ "entries": [
+  {
+   "note": "clean table: header on the first row, typed columns",
+   "has_header": true,
+   "skip_rows": 0,
+   "types": [
+    "BIGINT",
+    "VARCHAR",
+    "DOUBLE",
+    "DATE",
+    "BOOLEAN",
+    "TIMESTAMP WITH TIME ZONE",
+    "VARCHAR"
+   ]
+  },
+  {
+   "note": "title, blank row, header, data, blank row and a note",
+   "has_header": true,
+   "skip_rows": 0,
+   "types": [
+    "VARCHAR"
+   ]
+  },
+  {
+   "note": "no header: the first row reads as its columns' types",
+   "has_header": false,
+   "skip_rows": 0,
+   "types": [
+    "BIGINT",
+    "DATE",
+    "DOUBLE"
+   ]
+  },
+  {
+   "note": "header of two rows: group labels carried over their columns",
+   "has_header": true,
+   "skip_rows": 0,
+   "types": [
+    "VARCHAR",
+    "VARCHAR",
+    "VARCHAR",
+    "VARCHAR",
+    "VARCHAR"
+   ]
+  },
+  {
+   "note": "header of two rows joined by a given separator",
+   "has_header": true,
+   "skip_rows": 2,
+   "types": [
+    "VARCHAR",
+    "VARCHAR",
+    "VARCHAR",
+    "VARCHAR",
+    "VARCHAR"
+   ]
+  },
+  {
+   "note": "a total row equal to the sums above is not data",
+   "has_header": true,
+   "skip_rows": 0,
+   "types": [
+    "VARCHAR",
+    "BIGINT",
+    "DOUBLE"
+   ]
+  },
+  {
+   "note": "subtotals of sections and a last row that is not a total",
+   "has_header": true,
+   "skip_rows": 0,
+   "types": [
+    "VARCHAR",
+    "BIGINT"
+   ]
+  },
+  {
+   "note": "blank rows inside the data; threshold below 1 keeps a stray text in a number column",
+   "has_header": true,
+   "skip_rows": 0,
+   "types": [
+    "VARCHAR",
+    "VARCHAR"
+   ]
+  },
+  {
+   "note": "the same at threshold 1: the column is string",
+   "has_header": true,
+   "skip_rows": 0,
+   "types": [
+    "VARCHAR",
+    "VARCHAR"
+   ]
+  },
+  {
+   "note": "empty and repeated names; ragged rows and trailing blank cells",
+   "has_header": true,
+   "skip_rows": 0,
+   "types": [
+    "VARCHAR"
+   ]
+  },
+  {
+   "note": "nulls given: NA is null, the empty text is not",
+   "has_header": true,
+   "skip_rows": 0,
+   "types": [
+    "VARCHAR",
+    "VARCHAR"
+   ]
+  },
+  {
+   "note": "years as column names read as data: the votes cannot tell them from a data row",
+   "has_header": false,
+   "skip_rows": 0,
+   "types": [
+    "VARCHAR",
+    "BIGINT",
+    "BIGINT"
+   ]
+  },
+  {
+   "note": "scan_rows limits the header search to the first rows",
+   "has_header": true,
+   "skip_rows": 2,
+   "types": [
+    "BIGINT",
+    "BIGINT",
+    "BIGINT"
+   ]
+  },
+  {
+   "note": "an empty grid",
+   "has_header": false,
+   "skip_rows": 0,
+   "types": [
+    "VARCHAR"
+   ]
+  },
+  {
+   "note": "only blank rows",
+   "has_header": false,
+   "skip_rows": 0,
+   "types": [
+    "VARCHAR",
+    "VARCHAR"
+   ]
+  },
+  {
+   "note": "a single column of text: header assumed",
+   "has_header": true,
+   "skip_rows": 0,
+   "types": [
+    "VARCHAR"
+   ]
+  },
+  {
+   "note": "Unicode white space: an ideographic space is blank",
+   "has_header": true,
+   "skip_rows": 1,
+   "types": [
+    "VARCHAR",
+    "BIGINT"
+   ]
+  }
+ ]
+}

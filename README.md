@@ -1,5 +1,29 @@
 # dataprep
 
+清洗、检查与改形表格：找出杂乱表格的表头与每列的类型，剖析每列，按声明的规则逐行校验，把列与码值映射到另一种模式，整列标准化，透视与逆透视，拆分与合并。表格是一格一格的文字（读 CSV、Excel 等格式不在这里，由读文件的 Gear 做）：有表头的表是 `columns`（列名，互不相同）加 `rows`；行与列都按在请求里的下标（从 0 起）指称。数据里查出的问题是正常的结果（行、列、规则与原因），错误只给处理不了的请求。
+
+| 操作 | 做什么 |
+| --- | --- |
+| `detectLayout` | 在一格一格的网格里找标题行、空行、一行或几行的表头（上一行是分组标签）、数据区、合计与小计行、末尾的备注，并按类型的写法推断每列的类型 |
+| `profileColumns` | 每列的类型、空值、不同值、重复、最常见的值与长度；数值列的精确的和、最值、均值、标准差、四分位数与 Tukey 栅栏外的离群值 |
+| `validateRows` | 按列的规则逐行校验：类型、必填、范围、长度、正则、枚举、唯一，唯一键与引用；规则可带条件 |
+| `mapTable` | 按输出的列建新表：取一列、拼几列或常量，默认值，码值对照 |
+| `normalizeColumns` | 整列的空白、大小写、Unicode 规范化，单位与日期（调 D1） |
+| `pivotTable`、`unpivotTable` | 长表转宽表（带聚合）、宽表转长表 |
+| `splitTable`、`mergeTables` | 按行数或按键拆分；上下拼接或按键连接 |
+
+## 与规则书和 D1 的分工
+
+- **条件用规则书的写法**：`validateRows` 的规则可带 `when`，只认数据里的名字——某列有值、为真、等于某个值，几个条件都要成立；不写表达式（launchpad `docs/platform/gears.md` 1.1 节，规则书第 7 节）。要算的判断（金额大于某个数、两列之间的关系）由 launchpad 的能力事先算好，作为一列传进来。
+- **单个值的规则在 D1**：`normalizeColumns` 的 `unit` 与 `date` 经 `gear.yaml` 的 `needs` 在进程内调 quantity（`convertUnits`、`calculateQuantities`）与 calendar（`parseCalendarDate`）：每列的不同值只换算一次、按它们每批 1000 个的上限分批、再填回每一格；换算不了的格子保留原文，报出 D1 给的原因。两个 Gear 是这里的加载单位 `quantity` 与 `calendar`，配置的 `lazy` 可以让它们第一次用到时才加载，它们自己的配置写在 `needs.<Gear>` 下。空白、大小写与 Unicode 规范化不是哪个 D1 Gear 的规则，在这里做（golang.org/x/text）。
+- **公历日期的文字还没有 D1 的规则**：calendar 的 `parseCalendarDate` 只读别的历法（和历、民国历、佛历……）的日期文字，不读公历的，也不按给定的模式（`dd/MM/yyyy`）读，所以 `date` 步骤现在只有这些历法；公历要等 calendar 加上。
+
+## 大表
+
+- 表在 launchpad 的主程序里以 Go 的切片直接传进来（进程内调用，不经序列化）。拆分按行数时每份直接引用原表的行、按键时只复制行的引用；列相同、次序也相同的表上下拼接时引用原来的行；逆透视的输出行共用一块底层数组。每个操作对表只扫一遍（剖析的四分位数另要一次按值排序，`detectLayout` 的合计行只看紧挨空行或末尾的行）。
+- 常驻内存的读数（`bench/footprint`）在每个部分都带一张生成的 2 万行的表量（`bench/cases/sources.go`），不只量小用例。
+- 单独部署经 HTTP 调用时，请求与回答都是整张表的 JSON，大小由请求体决定；比请求体还大的表要按引用传（文件存储的短期链接、写进 Gear 的临时区），gearkit 还没有这一层，见 `candidates.yaml` 与报告里的未决事项。
+
 - 契约：[`contract/openapi.yaml`](contract/openapi.yaml)；清单：[`gear.yaml`](gear.yaml)。改了契约后跑 `go generate ./gen/...`，再 `go mod tidy`：骨架没有操作，`gen/` 不引用 `github.com/go-faster/errors` 与 `github.com/go-faster/jx`，它们在 `go.mod` 里是 `// indirect`；第一个操作生成后 `gen/` 直接引用它们，`go mod tidy` 把它们改成直接依赖，不提交这一步 gearcheck 的整洁检查就失败。
 - 各语言的实现都要通过的用例：`tests/cases/<操作>.json`，一个操作一个文件（`operation`、`cases`）。每个用例是一批里的一项：`params` 是整批共用的参数，`gear_test.go` 的 `batch` 写明哪几个字段组成请求里的一项（`a_text:a` 把用例的 `a_text` 放进那一项的 `a`，用例里没有的字段不放进那一项；只写一个不带 `:` 的字段时，那一项就是这个字段的值本身），其余字段是这一项的结果；`batch` 的字段为空时，用例的 `request` 是整个请求，其余字段是整个响应。`note` 是用例的说明，不参与比较。用例里的数读成 `json.Number`，保留原文（`1.10` 不变成 `1.1`）原样发出；结果与用例按数值精确比、不按写法（`1.1` 等于 `1.10`，超出 float64 精度的整数也分得开）；结果只能近似时（浮点计算、迭代求解），期望的对象里写 `tolerance`（相对容差，一个数），这个对象自己那一层两边都是数的字段（JSON 数，或两边都是写成数的字符串）在 |实际−期望| ≤ 容差×|期望| 时算相等，嵌套的对象照样精确比，结果里出现 `tolerance` 算不等——读与比只在 `internal/casejson`，`gear_test.go` 与 `bench/` 都用它。同一组 `params` 的用例合成一批发出，超过契约里那个字段的 `maxItems` 时分成几批。
 - Go：`github.com/ZhijieGears/dataprep`；`dataprep.New(数据目录, 配置)` 实现生成的 `gen.Handler`，`Open`、`Handler`、`Manifest` 与 `New` 的签名每个 Gear 都一样（没有数据的也收数据目录、不用它；gearcheck 核对），launchpad 在进程内直接调，远程调用用 `gen.Client`，签名相同。操作的错误响应引用契约里的 `#/components/responses/Problem`，`Gear.NewError` 用 `gearkit.ProblemFor` 填它。
@@ -24,6 +48,12 @@
 每个功能做到了哪一步、依据哪些标准与法规、五类候选找到了什么、比过哪些、选了哪个：[`candidates.yaml`](candidates.yaml)（写法见 devkit 的 README）。
 
 ## 候选与选择
+
+结论（各项数字与五类候选见 [`candidates.yaml`](candidates.yaml)）：
+
+- 自己写的实现在每个部分用例全过，与参照的输出逐条比对一致（`sources_test.go`）：表头定位比 DuckDB 2.0.1 的 `sniff_csv`（`tests/sources/duckdb-sniff-layout.json`，17 个用例里 9 个不同，每个都写了原因：它不认多行表头、标题行与合计行），逐行校验比 Table Schema 规范作者的 frictionless-py 5.21.0（能表达的 7 个用例逐条一致），剖析、映射、空白与大小写、透视、拆分与按键合并比 pandas 3.1.2，逆透视与追加合并比 Miller 6.23.0（在 `bench/compare` 的正确性测试里直接跑）。
+- 要计时的只有逆透视与追加合并：通过适配的有自己写的与 Miller 两个。别的部分只有自己写的通过适配（别的语言的候选要另起运行时，跨进程传整张表这一步就不少于在进程内处理它；Go 的 Miller 与 gota 在这些部分缺功能、行为不同或已归档），记“适配已定，不测”。
+- 什么时候该复测：Miller 或 Go 版本升级、逆透视与拼接的代码改了；DuckDB 的嗅探、frictionless 或 pandas 换大版本时重跑 `tests/sources/*.sh` 再看差别。
 
 用 devkit 的 `gearbench` 量（用法与 `bench/` 的约定见 devkit 的 README），原始输出在 `bench/results/`；报“可以测了”之前跑 `gearbench -check <部分名>…`。`bench/` 的分工：
 

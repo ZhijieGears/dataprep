@@ -1,0 +1,730 @@
+{
+ "reference": {
+  "name": "pandas",
+  "version": "3.1.2",
+  "runtime": "Python 3.14.4",
+  "settings": "DataFrame of str cells; describe-like statistics, Series.map, str methods, pivot_table, groupby(sort=False), merge"
+ },
+ "profileColumns": [
+  {
+   "note": "numbers with an outlier, nulls and duplicates",
+   "columns": [
+    {
+     "name": "id",
+     "count": 8,
+     "nulls": 0,
+     "distinct": 8,
+     "mean": 4.5,
+     "q1": 2.75,
+     "median": 4.5,
+     "q3": 6.25,
+     "min": 1.0,
+     "max": 8.0,
+     "stddev": 2.449489742783178
+    },
+    {
+     "name": "amount",
+     "count": 7,
+     "nulls": 1,
+     "distinct": 6,
+     "mean": 45.535714285714285,
+     "q1": 10.5,
+     "median": 12.5,
+     "q3": 12.75,
+     "min": 9.75,
+     "max": 250.0,
+     "stddev": 90.16933474619533
+    },
+    {
+     "name": "city",
+     "count": 7,
+     "nulls": 1,
+     "distinct": 4
+    }
+   ]
+  },
+  {
+   "note": "integers; quartiles by linear interpolation",
+   "columns": [
+    {
+     "name": "n",
+     "count": 6,
+     "nulls": 0,
+     "distinct": 6,
+     "mean": 4.5,
+     "q1": 2.25,
+     "median": 3.5,
+     "q3": 6.25,
+     "min": 1.0,
+     "max": 10.0,
+     "stddev": 3.391164991562634
+    }
+   ]
+  },
+  {
+   "note": "one value: no standard deviation",
+   "columns": [
+    {
+     "name": "n",
+     "count": 1,
+     "nulls": 0,
+     "distinct": 1,
+     "mean": 42.0,
+     "q1": 42.0,
+     "median": 42.0,
+     "q3": 42.0,
+     "min": 42.0,
+     "max": 42.0
+    }
+   ]
+  },
+  {
+   "note": "an empty column and a boolean column",
+   "columns": [
+    {
+     "name": "e",
+     "count": 0,
+     "nulls": 3,
+     "distinct": 0
+    },
+    {
+     "name": "b",
+     "count": 3,
+     "nulls": 0,
+     "distinct": 3
+    }
+   ]
+  },
+  {
+   "note": "top 2 with ties in the order of first appearance; lengths in code points",
+   "columns": [
+    {
+     "name": "w",
+     "count": 7,
+     "nulls": 0,
+     "distinct": 5
+    }
+   ]
+  },
+  {
+   "note": "custom nulls and fence; exponents and signs",
+   "columns": [
+    {
+     "name": "x",
+     "count": 6,
+     "nulls": 2,
+     "distinct": 6,
+     "mean": 57.583333333333336,
+     "q1": 7.875,
+     "median": 65.0,
+     "q3": 100.0,
+     "min": -5.0,
+     "max": 120.0,
+     "stddev": 55.55215267356133
+    }
+   ]
+  },
+  {
+   "note": "outlier_rows caps the rows listed, not the count",
+   "columns": [
+    {
+     "name": "x",
+     "count": 7,
+     "nulls": 0,
+     "distinct": 4,
+     "mean": 29.142857142857142,
+     "q1": 1.0,
+     "median": 1.0,
+     "q3": 50.5,
+     "min": -100.0,
+     "max": 200.0,
+     "stddev": 94.92001645495814
+    }
+   ]
+  },
+  {
+   "note": "dates and text: no number profile",
+   "columns": [
+    {
+     "name": "d",
+     "count": 2,
+     "nulls": 0,
+     "distinct": 2
+    },
+    {
+     "name": "t",
+     "count": 2,
+     "nulls": 0,
+     "distinct": 2
+    }
+   ]
+  },
+  {
+   "note": "a table without rows",
+   "columns": [
+    {
+     "name": "a",
+     "count": 0,
+     "nulls": 0,
+     "distinct": 0
+    }
+   ]
+  },
+  {
+   "note": "min and max keep the text of the first equal cell",
+   "columns": [
+    {
+     "name": "x",
+     "count": 4,
+     "nulls": 0,
+     "distinct": 4,
+     "mean": 2.0,
+     "q1": 1.0,
+     "median": 2.0,
+     "q3": 3.0,
+     "min": 1.0,
+     "max": 3.0,
+     "stddev": 1.1547005383792515
+    }
+   ]
+  }
+ ],
+ "mapTable": [
+  {
+   "note": "join, codes with each unmapped policy, default and a constant",
+   "rows": [
+    [
+     "Ana García",
+     "female",
+     "ES",
+     "import-7",
+     ""
+    ],
+    [
+     "Luis",
+     "male",
+     "FR",
+     "import-7",
+     "VIP"
+    ],
+    [
+     "Pérez",
+     "X",
+     "unknown",
+     "import-7",
+     ""
+    ]
+   ]
+  },
+  {
+   "note": "rename, reorder and drop columns; a join with a separator",
+   "rows": [
+    [
+     "García",
+     "Ana",
+     "es-M"
+    ],
+    [
+     "",
+     "Luis",
+     "fr-H"
+    ],
+    [
+     "Pérez",
+     "",
+     "X"
+    ]
+   ]
+  },
+  {
+   "note": "custom nulls; the first code with a from wins; defaults are not recoded",
+   "rows": [
+    [
+     "1"
+    ],
+    [
+     "0"
+    ],
+    [
+     "two"
+    ],
+    [
+     ""
+    ]
+   ]
+  }
+ ],
+ "normalizeColumns": [
+  {
+   "note": "white space, case and width without a language",
+   "rows": [
+    [
+     "Ana María",
+     "abc-123",
+     "LIMA"
+    ],
+    [
+     "Bo Smith",
+     "x1",
+     "OSLO"
+    ],
+    [
+     "",
+     "",
+     "QUITO"
+    ]
+   ]
+  }
+ ],
+ "pivotTable": [
+  {
+   "note": "aggregate count; two index columns; missing combinations get fill",
+   "cells": [
+    [
+     "N",
+     "2024",
+     "Jan",
+     "2.0"
+    ],
+    [
+     "N",
+     "2024",
+     "Feb",
+     "1.0"
+    ],
+    [
+     "S",
+     "2024",
+     "Jan",
+     "1.0"
+    ],
+    [
+     "S",
+     "2025",
+     "Mar",
+     "1.0"
+    ]
+   ]
+  },
+  {
+   "note": "aggregate sum; two index columns; missing combinations get fill",
+   "cells": [
+    [
+     "N",
+     "2024",
+     "Jan",
+     "13.5"
+    ],
+    [
+     "N",
+     "2024",
+     "Feb",
+     "12.0"
+    ],
+    [
+     "S",
+     "2024",
+     "Jan",
+     "7.0"
+    ],
+    [
+     "S",
+     "2025",
+     "Mar",
+     "0.0"
+    ]
+   ]
+  },
+  {
+   "note": "aggregate min; two index columns; missing combinations get fill",
+   "cells": [
+    [
+     "N",
+     "2024",
+     "Jan",
+     "3.5"
+    ],
+    [
+     "N",
+     "2024",
+     "Feb",
+     "12.0"
+    ],
+    [
+     "S",
+     "2024",
+     "Jan",
+     "7.0"
+    ]
+   ]
+  },
+  {
+   "note": "aggregate max; two index columns; missing combinations get fill",
+   "cells": [
+    [
+     "N",
+     "2024",
+     "Jan",
+     "10.0"
+    ],
+    [
+     "N",
+     "2024",
+     "Feb",
+     "12.0"
+    ],
+    [
+     "S",
+     "2024",
+     "Jan",
+     "7.0"
+    ]
+   ]
+  }
+ ],
+ "splitTable": [
+  {
+   "note": "by rows: the last part shorter",
+   "parts": [
+    {
+     "key": null,
+     "rows": [
+      [
+       "ES",
+       "Madrid",
+       "1"
+      ],
+      [
+       "FR",
+       "Paris",
+       "2"
+      ]
+     ]
+    },
+    {
+     "key": null,
+     "rows": [
+      [
+       "ES",
+       "Sevilla",
+       "3"
+      ],
+      [
+       "ES",
+       "Madrid",
+       "4"
+      ]
+     ]
+    },
+    {
+     "key": null,
+     "rows": [
+      [
+       "PE",
+       "Lima",
+       "5"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "note": "by rows: one part",
+   "parts": [
+    {
+     "key": null,
+     "rows": [
+      [
+       "ES",
+       "Madrid",
+       "1"
+      ],
+      [
+       "FR",
+       "Paris",
+       "2"
+      ],
+      [
+       "ES",
+       "Sevilla",
+       "3"
+      ],
+      [
+       "ES",
+       "Madrid",
+       "4"
+      ],
+      [
+       "PE",
+       "Lima",
+       "5"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "note": "by rows: no rows, no parts",
+   "parts": []
+  },
+  {
+   "note": "by one key column",
+   "parts": [
+    {
+     "key": [
+      "ES"
+     ],
+     "rows": [
+      [
+       "ES",
+       "Madrid",
+       "1"
+      ],
+      [
+       "ES",
+       "Sevilla",
+       "3"
+      ],
+      [
+       "ES",
+       "Madrid",
+       "4"
+      ]
+     ]
+    },
+    {
+     "key": [
+      "FR"
+     ],
+     "rows": [
+      [
+       "FR",
+       "Paris",
+       "2"
+      ]
+     ]
+    },
+    {
+     "key": [
+      "PE"
+     ],
+     "rows": [
+      [
+       "PE",
+       "Lima",
+       "5"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "note": "by two key columns, short rows read as empty",
+   "parts": [
+    {
+     "key": [
+      "ES",
+      "Madrid"
+     ],
+     "rows": [
+      [
+       "ES",
+       "Madrid",
+       "1"
+      ],
+      [
+       "ES",
+       "Madrid",
+       "4"
+      ]
+     ]
+    },
+    {
+     "key": [
+      "FR",
+      "Paris"
+     ],
+     "rows": [
+      [
+       "FR",
+       "Paris",
+       "2"
+      ]
+     ]
+    },
+    {
+     "key": [
+      "ES",
+      "Sevilla"
+     ],
+     "rows": [
+      [
+       "ES",
+       "Sevilla",
+       "3"
+      ]
+     ]
+    },
+    {
+     "key": [
+      "PE",
+      "Lima"
+     ],
+     "rows": [
+      [
+       "PE",
+       "Lima",
+       "5"
+      ]
+     ]
+    },
+    {
+     "key": [
+      "PE",
+      ""
+     ],
+     "rows": [
+      [
+       "PE",
+       "",
+       ""
+      ]
+     ]
+    }
+   ]
+  }
+ ],
+ "mergeTables": [
+  {
+   "note": "join inner: one to many",
+   "columns": [
+    "id",
+    "name",
+    "city"
+   ],
+   "rows": [
+    [
+     "1",
+     "Ana",
+     "Oslo"
+    ],
+    [
+     "2",
+     "Bo",
+     "Paris"
+    ],
+    [
+     "2",
+     "Bo",
+     "Lyon"
+    ]
+   ]
+  },
+  {
+   "note": "join left: one to many",
+   "columns": [
+    "id",
+    "name",
+    "city"
+   ],
+   "rows": [
+    [
+     "1",
+     "Ana",
+     "Oslo"
+    ],
+    [
+     "2",
+     "Bo",
+     "Paris"
+    ],
+    [
+     "2",
+     "Bo",
+     "Lyon"
+    ],
+    [
+     "3",
+     "Cy",
+     ""
+    ]
+   ]
+  },
+  {
+   "note": "join full: one to many",
+   "columns": [
+    "id",
+    "name",
+    "city"
+   ],
+   "rows": [
+    [
+     "1",
+     "Ana",
+     "Oslo"
+    ],
+    [
+     "2",
+     "Bo",
+     "Paris"
+    ],
+    [
+     "2",
+     "Bo",
+     "Lyon"
+    ],
+    [
+     "3",
+     "Cy",
+     ""
+    ],
+    [
+     "9",
+     "",
+     "Rome"
+    ]
+   ]
+  },
+  {
+   "note": "join full of three tables, left to right",
+   "columns": [
+    "id",
+    "name",
+    "city",
+    "score"
+   ],
+   "rows": [
+    [
+     "1",
+     "Ana",
+     "Oslo",
+     "5"
+    ],
+    [
+     "2",
+     "Bo",
+     "Paris",
+     ""
+    ],
+    [
+     "2",
+     "Bo",
+     "Lyon",
+     ""
+    ],
+    [
+     "3",
+     "Cy",
+     "",
+     ""
+    ],
+    [
+     "9",
+     "",
+     "Rome",
+     "7"
+    ]
+   ]
+  }
+ ]
+}
