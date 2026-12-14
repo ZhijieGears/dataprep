@@ -575,6 +575,480 @@
      ]
     ]
    }
+  },
+  {
+   "note": "dates: Gregorian by a pattern through calendar's parseDateText; a day that does not exist, text of another form",
+   "problems": [
+    {
+     "code": "date",
+     "column": "d",
+     "detail": "day",
+     "row": 3,
+     "rule": 0,
+     "value": "30/02/2026"
+    },
+    {
+     "code": "date",
+     "column": "d",
+     "detail": "pattern",
+     "row": 4,
+     "rule": 0,
+     "value": "2026-12-31"
+    }
+   ],
+   "request": {
+    "columns": [
+     {
+      "column": "d",
+      "steps": [
+       {
+        "date": {
+         "calendar": "gregorian",
+         "formats": [
+          "dd/MM/yyyy"
+         ],
+         "locale": "en-GB"
+        },
+        "op": "date"
+       }
+      ]
+     }
+    ],
+    "table": {
+     "columns": [
+      "d",
+      "n"
+     ],
+     "rows": [
+      [
+       "31/12/2026",
+       "a"
+      ],
+      [
+       "1/2/2026",
+       "b"
+      ],
+      [
+       "",
+       "c"
+      ],
+      [
+       "30/02/2026",
+       "d"
+      ],
+      [
+       "2026-12-31",
+       "e"
+      ],
+      [
+       "31/12/2026",
+       "f"
+      ]
+     ]
+    }
+   },
+   "source": "reference",
+   "table": {
+    "columns": [
+     "d",
+     "n"
+    ],
+    "rows": [
+     [
+      "2026-12-31",
+      "a"
+     ],
+     [
+      "2026-02-01",
+      "b"
+     ],
+     [
+      "",
+      "c"
+     ],
+     [
+      "30/02/2026",
+      "d"
+     ],
+     [
+      "2026-12-31",
+      "e"
+     ],
+     [
+      "2026-12-31",
+      "f"
+     ]
+    ]
+   }
+  },
+  {
+   "note": "dates: Gregorian with month names: the long format of the locale or a pattern",
+   "problems": [
+    {
+     "code": "date",
+     "column": "d",
+     "detail": "pattern",
+     "row": 2,
+     "rule": 0,
+     "value": "9 Dezember 2026"
+    }
+   ],
+   "request": {
+    "columns": [
+     {
+      "column": "d",
+      "steps": [
+       {
+        "date": {
+         "calendar": "gregorian",
+         "formats": [
+          "long",
+          "d MMMM yyyy"
+         ],
+         "locale": "en-US"
+        },
+        "op": "date"
+       }
+      ]
+     }
+    ],
+    "table": {
+     "columns": [
+      "d"
+     ],
+     "rows": [
+      [
+       "December 9, 2026"
+      ],
+      [
+       "9 December 2026"
+      ],
+      [
+       "9 Dezember 2026"
+      ]
+     ]
+    }
+   },
+   "source": "reference",
+   "table": {
+    "columns": [
+     "d"
+    ],
+    "rows": [
+     [
+      "2026-12-09"
+     ],
+     [
+      "2026-12-09"
+     ],
+     [
+      "9 Dezember 2026"
+     ]
+    ]
+   }
+  },
+  {
+   "note": "dates: two formats that read a cell differently leave it as it is",
+   "problems": [
+    {
+     "code": "date",
+     "column": "d",
+     "detail": "incomplete",
+     "row": 0,
+     "rule": 0,
+     "value": "03/04/2026"
+    }
+   ],
+   "request": {
+    "columns": [
+     {
+      "column": "d",
+      "steps": [
+       {
+        "date": {
+         "calendar": "gregorian",
+         "formats": [
+          "dd/MM/yyyy",
+          "MM/dd/yyyy"
+         ],
+         "locale": "en-US"
+        },
+        "op": "date"
+       }
+      ]
+     }
+    ],
+    "table": {
+     "columns": [
+      "d"
+     ],
+     "rows": [
+      [
+       "03/04/2026"
+      ],
+      [
+       "25/04/2026"
+      ],
+      [
+       "04/25/2026"
+      ],
+      [
+       "05/05/2026"
+      ]
+     ]
+    }
+   },
+   "source": "reference",
+   "table": {
+    "columns": [
+     "d"
+    ],
+    "rows": [
+     [
+      "03/04/2026"
+     ],
+     [
+      "2026-04-25"
+     ],
+     [
+      "2026-04-25"
+     ],
+     [
+      "2026-05-05"
+     ]
+    ]
+   }
+  },
+  {
+   "note": "dates: two-digit years in the hundred years given",
+   "problems": [],
+   "request": {
+    "columns": [
+     {
+      "column": "d",
+      "steps": [
+       {
+        "date": {
+         "calendar": "gregorian",
+         "formats": [
+          "dd.MM.yy"
+         ],
+         "locale": "de",
+         "two_digit_year_start": 1969
+        },
+        "op": "date"
+       }
+      ]
+     }
+    ],
+    "table": {
+     "columns": [
+      "d"
+     ],
+     "rows": [
+      [
+       "09.12.26"
+      ],
+      [
+       "01.01.69"
+      ],
+      [
+       "31.12.68"
+      ]
+     ]
+    }
+   },
+   "source": "reference",
+   "table": {
+    "columns": [
+     "d"
+    ],
+    "rows": [
+     [
+      "2026-12-09"
+     ],
+     [
+      "1969-01-01"
+     ],
+     [
+      "2068-12-31"
+     ]
+    ]
+   }
+  },
+  {
+   "note": "dates: ISO 8601 without a locale, dates and times with and without an offset",
+   "problems": [
+    {
+     "code": "date",
+     "column": "d",
+     "detail": "pattern",
+     "row": 7,
+     "rule": 0,
+     "value": "9 Dec 2026"
+    }
+   ],
+   "request": {
+    "columns": [
+     {
+      "column": "d",
+      "steps": [
+       {
+        "date": {
+         "calendar": "gregorian",
+         "formats": [
+          "iso8601"
+         ]
+        },
+        "op": "date"
+       }
+      ]
+     }
+    ],
+    "table": {
+     "columns": [
+      "d"
+     ],
+     "rows": [
+      [
+       "2026-12-09"
+      ],
+      [
+       "20261209"
+      ],
+      [
+       "2026-12-09T14:05:06"
+      ],
+      [
+       "2026-12-09 14:05"
+      ],
+      [
+       "2026-12-09T14:05:06+08:00"
+      ],
+      [
+       "2026-12-09T14:05:06Z"
+      ],
+      [
+       "14:05"
+      ],
+      [
+       "9 Dec 2026"
+      ]
+     ]
+    }
+   },
+   "source": "reference",
+   "table": {
+    "columns": [
+     "d"
+    ],
+    "rows": [
+     [
+      "2026-12-09"
+     ],
+     [
+      "2026-12-09"
+     ],
+     [
+      "2026-12-09T14:05:06"
+     ],
+     [
+      "2026-12-09T14:05:00"
+     ],
+     [
+      "2026-12-09T14:05:06+08:00"
+     ],
+     [
+      "2026-12-09T14:05:06+00:00"
+     ],
+     [
+      "14:05:00"
+     ],
+     [
+      "9 Dec 2026"
+     ]
+    ]
+   }
+  },
+  {
+   "note": "dates: Gregorian dates and times by patterns",
+   "problems": [
+    {
+     "code": "date",
+     "column": "opens",
+     "detail": "pattern",
+     "row": 1,
+     "rule": 0,
+     "value": "8h30"
+    }
+   ],
+   "request": {
+    "columns": [
+     {
+      "column": "at",
+      "steps": [
+       {
+        "date": {
+         "calendar": "gregorian",
+         "formats": [
+          "yyyy/MM/dd HH:mm"
+         ],
+         "locale": "zh"
+        },
+        "op": "date"
+       }
+      ]
+     },
+     {
+      "column": "opens",
+      "steps": [
+       {
+        "date": {
+         "calendar": "gregorian",
+         "formats": [
+          "HH:mm"
+         ],
+         "locale": "fr"
+        },
+        "op": "date"
+       }
+      ]
+     }
+    ],
+    "table": {
+     "columns": [
+      "at",
+      "opens"
+     ],
+     "rows": [
+      [
+       "2026/12/09 14:05",
+       "08:30"
+      ],
+      [
+       "2026/1/2 03:04",
+       "8h30"
+      ]
+     ]
+    }
+   },
+   "source": "reference",
+   "table": {
+    "columns": [
+     "at",
+     "opens"
+    ],
+    "rows": [
+     [
+      "2026-12-09T14:05:00",
+      "08:30:00"
+     ],
+     [
+      "2026-01-02T03:04:00",
+      "8h30"
+     ]
+    ]
+   }
   }
  ],
  "operation": "normalizeColumns"

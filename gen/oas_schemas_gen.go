@@ -272,9 +272,15 @@ func (s *ConditionIs) UnmarshalText(data []byte) error {
 
 // Ref: #/components/schemas/DateStep
 type DateStep struct {
-	// The calendars of calendar's parseCalendarDate.
+	// Gregorian, or a calendar of calendar's parseCalendarDate.
 	Calendar DateStepCalendar `json:"calendar"`
-	Locale   string           `json:"locale"`
+	Locale   OptString        `json:"locale"`
+	// Gregorian: the formats to read, as calendar's DateTextFormat: iso8601; full, long, medium or short,
+	// the locale's date format of that length; or an LDML date pattern (UTS #35 part 4 section 8).
+	Formats []string `json:"formats"`
+	// Gregorian: the first year of the hundred years a two-digit year is read in; without it a two-digit
+	// year is a problem (incomplete).
+	TwoDigitYearStart OptInt `json:"two_digit_year_start"`
 }
 
 // GetCalendar returns the value of Calendar.
@@ -283,8 +289,18 @@ func (s *DateStep) GetCalendar() DateStepCalendar {
 }
 
 // GetLocale returns the value of Locale.
-func (s *DateStep) GetLocale() string {
+func (s *DateStep) GetLocale() OptString {
 	return s.Locale
+}
+
+// GetFormats returns the value of Formats.
+func (s *DateStep) GetFormats() []string {
+	return s.Formats
+}
+
+// GetTwoDigitYearStart returns the value of TwoDigitYearStart.
+func (s *DateStep) GetTwoDigitYearStart() OptInt {
+	return s.TwoDigitYearStart
 }
 
 // SetCalendar sets the value of Calendar.
@@ -293,14 +309,25 @@ func (s *DateStep) SetCalendar(val DateStepCalendar) {
 }
 
 // SetLocale sets the value of Locale.
-func (s *DateStep) SetLocale(val string) {
+func (s *DateStep) SetLocale(val OptString) {
 	s.Locale = val
 }
 
-// The calendars of calendar's parseCalendarDate.
+// SetFormats sets the value of Formats.
+func (s *DateStep) SetFormats(val []string) {
+	s.Formats = val
+}
+
+// SetTwoDigitYearStart sets the value of TwoDigitYearStart.
+func (s *DateStep) SetTwoDigitYearStart(val OptInt) {
+	s.TwoDigitYearStart = val
+}
+
+// Gregorian, or a calendar of calendar's parseCalendarDate.
 type DateStepCalendar string
 
 const (
+	DateStepCalendarGregorian       DateStepCalendar = "gregorian"
 	DateStepCalendarChinese         DateStepCalendar = "chinese"
 	DateStepCalendarDangi           DateStepCalendar = "dangi"
 	DateStepCalendarHebrew          DateStepCalendar = "hebrew"
@@ -320,6 +347,7 @@ const (
 // AllValues returns all DateStepCalendar values.
 func (DateStepCalendar) AllValues() []DateStepCalendar {
 	return []DateStepCalendar{
+		DateStepCalendarGregorian,
 		DateStepCalendarChinese,
 		DateStepCalendarDangi,
 		DateStepCalendarHebrew,
@@ -340,6 +368,8 @@ func (DateStepCalendar) AllValues() []DateStepCalendar {
 // MarshalText implements encoding.TextMarshaler.
 func (s DateStepCalendar) MarshalText() ([]byte, error) {
 	switch s {
+	case DateStepCalendarGregorian:
+		return []byte(s), nil
 	case DateStepCalendarChinese:
 		return []byte(s), nil
 	case DateStepCalendarDangi:
@@ -376,6 +406,9 @@ func (s DateStepCalendar) MarshalText() ([]byte, error) {
 // UnmarshalText implements encoding.TextUnmarshaler.
 func (s *DateStepCalendar) UnmarshalText(data []byte) error {
 	switch DateStepCalendar(data) {
+	case DateStepCalendarGregorian:
+		*s = DateStepCalendarGregorian
+		return nil
 	case DateStepCalendarChinese:
 		*s = DateStepCalendarChinese
 		return nil

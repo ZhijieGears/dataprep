@@ -9,7 +9,7 @@ import (
 )
 
 // largeRows is the size of the generated large table of each part: big enough that the per-row work, not the
-// per-request overhead, decides the readings (launchpad docs/platform/gears.md section 2.3).
+// per-request overhead, decides the readings (launchpad gears/README.md section 2.3).
 const largeRows = 20000
 
 func init() {

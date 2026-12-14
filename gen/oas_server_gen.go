@@ -85,12 +85,18 @@ type Handler interface {
 	// unit converts quantities exactly with the quantity Gear: with from, each cell is a number in that
 	// unit, converted to to (quantity's convertUnits); without it, each cell is a number followed by a
 	// unit identifier or a sum of them ("3 foot 2 inch" is not, "3 foot + 2 inch" is; quantity's
-	// calculateQuantities). date reads each cell as date text of the calendar in the locale (calendar's
-	// parseCalendarDate, which reads the four CLDR date formats of the locale) and writes it as
-	// YYYY-MM-DD. Each distinct value is converted once. A cell that cannot be converted is kept, left
-	// alone by the column's later steps and reported (code unit or date, rule the step's index, detail the
-	// D1 Gear's reason: quantity's or calendar's ValueProblem; not_a_number when a cell for from is not a
-	// number). Problems come in row order, within a row in the order of the columns.
+	// calculateQuantities). date reads each cell as date text with the calendar Gear. For the gregorian
+	// calendar it reads the formats given (calendar's parseDateText: LDML patterns such as dd/MM/yyyy, the
+	// date formats of the locale, ISO 8601; a cell two formats read differently is not guessed) and writes
+	// what the text gives in the forms of the cell types above: a date, a time, or both as a datetime with
+	// T, with the UTC offset when the text has one (+00:00 for Z). For the other calendars it reads the
+	// four CLDR date formats of the locale (calendar's parseCalendarDate) and writes a date. gregorian
+	// needs formats, and the locale unless every format is iso8601; the others need the locale and take
+	// neither formats nor two_digit_year_start. Each distinct value is converted once. A cell that cannot
+	// be converted is kept, left alone by the column's later steps and reported (code unit or date, rule
+	// the step's index, detail the D1 Gear's reason: quantity's or calendar's ValueProblem; not_a_number
+	// when a cell for from is not a number). Problems come in row order, within a row in the order of the
+	// columns.
 	//
 	// POST /tables/normalize
 	NormalizeColumns(ctx context.Context, req *NormalizeRequest) (*TableResult, error)

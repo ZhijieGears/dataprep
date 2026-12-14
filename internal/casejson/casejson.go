@@ -11,7 +11,7 @@ import (
 )
 
 // NotCompared are the case fields that describe a case, not its result: the request, the batch parameters, the
-// note and where the expected values come from (launchpad docs/platform/gears.md section 2.4).
+// note and where the expected values come from (launchpad gears/README.md section 2.4).
 var NotCompared = []string{"request", "params", "note", "source"}
 
 func Expected(c map[string]any, inputs, echo []string) map[string]any {

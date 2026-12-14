@@ -26,8 +26,8 @@ type Gear struct {
 
 var _ gen.Handler = (*Gear)(nil)
 
-// New builds the Gear. Its load units (launchpad docs/platform/performance.md section 2) are the two Gears of
-// gear.yaml needs that normalizeColumns calls (launchpad docs/platform/gears.md section 2.2), each opened on its own
+// New builds the Gear. Its load units (launchpad gears/README.md section 2.5) are the two Gears of
+// gear.yaml needs that normalizeColumns calls (launchpad gears/README.md section 2.2), each opened on its own
 // directory and config, which c.Need gives; both at start-up unless the config makes them lazy.
 func New(dataDir string, c gearkit.Config) (*Gear, *gearkit.Units, error) {
 	units := gearkit.NewUnits(c)
@@ -179,18 +179,54 @@ func converted(r quantitygen.QuantityResult) ops.Converted {
 	return ops.Converted{Text: r.Number.Value}
 }
 
+func dateText(p calendargen.ParsedDateText) ops.Converted {
+	if !p.Valid {
+		if len(p.Problems) > 0 {
+			return ops.Converted{Problem: string(p.Problems[0])}
+		}
+		return ops.Converted{Problem: "date"}
+	}
+	text := ""
+	if p.Date.Set {
+		text = p.Date.Value.Format("2006-01-02")
+		if p.Time.Set {
+			text += "T"
+		}
+	}
+	return ops.Converted{Text: text + p.Time.Value + p.Offset.Value}
+}
+
 func (d d1) Dates(ctx context.Context, s gen.DateStep, values []string) ([]ops.Converted, error) {
 	c, err := d.g.calendar()
 	if err != nil {
 		return nil, err
 	}
+	out := make([]ops.Converted, len(values))
+	if s.Calendar == gen.DateStepCalendarGregorian {
+		req := &calendargen.ParseDateTextRequest{
+			Locale:            calendargen.OptTextLocale{Value: calendargen.TextLocale(s.Locale.Value), Set: s.Locale.Set},
+			Formats:           make([]calendargen.DateTextFormat, len(s.Formats)),
+			TwoDigitYearStart: calendargen.OptInt{Value: s.TwoDigitYearStart.Value, Set: s.TwoDigitYearStart.Set},
+			Values:            values,
+		}
+		for i, f := range s.Formats {
+			req.Formats[i] = calendargen.DateTextFormat(f)
+		}
+		r, err := c.ParseDateText(ctx, req)
+		if err != nil {
+			return nil, err
+		}
+		for i, p := range r.Results {
+			out[i] = dateText(p)
+		}
+		return out, nil
+	}
 	r, err := c.ParseCalendarDate(ctx, &calendargen.ParseCalendarDateRequest{
-		Calendar: calendargen.Calendar(s.Calendar), Locale: calendargen.TextLocale(s.Locale), Values: values,
+		Calendar: calendargen.Calendar(s.Calendar), Locale: calendargen.TextLocale(s.Locale.Value), Values: values,
 	})
 	if err != nil {
 		return nil, err
 	}
-	out := make([]ops.Converted, len(values))
 	for i, p := range r.Results {
 		switch {
 		case p.Valid && p.Date.Set:

@@ -1,12 +1,12 @@
 module github.com/ZhijieGears/dataprep/bench
 
-go 1.27.4
+go 1.27.5
 
 replace github.com/ZhijieGears/dataprep => ../
 
 require (
 	github.com/Gaurav-Gosain/golars v0.1.8
-	github.com/ZhijieGears/calendar v0.13.0
+	github.com/ZhijieGears/calendar v0.14.0
 	github.com/ZhijieGears/dataprep v0.0.0
 	github.com/ZhijieGears/devkit/go v0.16.2
 	github.com/ZhijieGears/gearkit/go v0.6.0
@@ -60,7 +60,7 @@ require (
 	golang.org/x/crypto v0.60.0 // indirect
 	golang.org/x/exp v0.0.0-20260112195511-716be5621a96 // indirect
 	golang.org/x/mod v0.43.0 // indirect
-	golang.org/x/net v0.63.0 // indirect
+	golang.org/x/net v0.64.0 // indirect
 	golang.org/x/sync v0.25.0 // indirect
 	golang.org/x/sys v0.51.0 // indirect
 	golang.org/x/telemetry v0.0.0-20261116191925-e77a43154acb // indirect

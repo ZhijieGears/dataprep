@@ -66,12 +66,32 @@ func compileSteps(col string, steps []gen.Step) ([]step, error) {
 			if !ok {
 				return nil, requestErr(CodeInvalidRule, "column %q step %d: date needs its date", col, i)
 			}
+			if msg := checkDate(d); msg != "" {
+				return nil, requestErr(CodeInvalidRule, "column %q step %d: %s", col, i, msg)
+			}
 			st.date, st.remote = d, true
 		case gen.StepOpTrim, gen.StepOpCollapseSpace, gen.StepOpNfc, gen.StepOpNfkc:
 		}
 		out[i] = st
 	}
 	return out, nil
+}
+
+// checkDate is which fields a date step has for its calendar: normalizeColumns of contract/openapi.yaml.
+func checkDate(d gen.DateStep) string {
+	if d.Calendar == gen.DateStepCalendarGregorian {
+		if len(d.Formats) == 0 {
+			return "the gregorian calendar needs formats"
+		}
+		return ""
+	}
+	switch {
+	case !d.Locale.Set:
+		return "the " + string(d.Calendar) + " calendar needs a locale"
+	case len(d.Formats) > 0 || d.TwoDigitYearStart.Set:
+		return "formats and two_digit_year_start are for the gregorian calendar only"
+	}
+	return ""
 }
 
 func collapse(s string) string {

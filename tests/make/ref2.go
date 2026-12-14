@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 	"unicode"
 
 	"golang.org/x/text/unicode/norm"
@@ -83,6 +84,7 @@ type stepReq struct {
 	language string
 	from, to string
 	calendar string
+	layouts  []string // gregorian: the formats of the request, in their order, as Go 1.27.5 time.Layout writes them
 }
 
 type colSteps struct {
@@ -145,7 +147,7 @@ var (
 	reMinguo   = regexp.MustCompile(`^民國([0-9]+)(?:年([0-9]+)月([0-9]+)日|/([0-9]+)/([0-9]+))$`)
 )
 
-// parseDate is parseCalendarDate of calendar v0.13.0 on one value, for the japanese calendar in ja and the roc calendar in
+// parseDate is parseCalendarDate of calendar v0.14.0 on one value, for the japanese calendar in ja and the roc calendar in
 // zh-Hant-TW: the long format, and for roc also the short one.
 func parseDate(v, calendar string) (string, string) {
 	switch calendar {
@@ -167,6 +169,40 @@ func parseDate(v, calendar string) (string, string) {
 		}
 	}
 	return "", "date"
+}
+
+// parseGregorian is parseDateText of calendar v0.14.0 on one value, for formats that Go's time.Parse reads the same:
+// each layout answers in the form of what it reads, and layouts that answer differently leave the value incomplete.
+func parseGregorian(v string, layouts []string) (string, string) {
+	got, problem := "", "pattern"
+	for _, l := range layouts {
+		t, err := time.Parse(l, v)
+		if err != nil {
+			if strings.HasSuffix(err.Error(), ": day out of range") {
+				problem = "day"
+			}
+			continue
+		}
+		form := "2006-01-02"
+		if strings.Contains(l, "15") {
+			form += "T15:04:05"
+			if strings.Contains(l, "07") {
+				form += "-07:00"
+			}
+			if !strings.Contains(l, "2006") {
+				form = "15:04:05"
+			}
+		}
+		if s := t.Format(form); got == "" {
+			got = s
+		} else if got != s {
+			return "", "incomplete"
+		}
+	}
+	if got == "" {
+		return "", problem
+	}
+	return got, ""
 }
 
 func titleWords(s string) string {
@@ -241,7 +277,11 @@ func refNormalize(columns []string, rows [][]string, work []colSteps, nulls []st
 					got, problem = convertUnit(v, s.from, s.to)
 					code = "unit"
 				case "date":
-					got, problem = parseDate(v, s.calendar)
+					if s.calendar == "gregorian" {
+						got, problem = parseGregorian(v, s.layouts)
+					} else {
+						got, problem = parseDate(v, s.calendar)
+					}
 					code = "date"
 				default:
 					row[c] = applyLocal(s, v)

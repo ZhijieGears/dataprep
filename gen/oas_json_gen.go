@@ -781,14 +781,34 @@ func (s *DateStep) encodeFields(e *jx.Encoder) {
 		s.Calendar.Encode(e)
 	}
 	{
-		e.FieldStart("locale")
-		e.Str(s.Locale)
+		if s.Locale.Set {
+			e.FieldStart("locale")
+			s.Locale.Encode(e)
+		}
+	}
+	{
+		if s.Formats != nil {
+			e.FieldStart("formats")
+			e.ArrStart()
+			for _, elem := range s.Formats {
+				e.Str(elem)
+			}
+			e.ArrEnd()
+		}
+	}
+	{
+		if s.TwoDigitYearStart.Set {
+			e.FieldStart("two_digit_year_start")
+			s.TwoDigitYearStart.Encode(e)
+		}
 	}
 }
 
-var jsonFieldsNameOfDateStep = [2]string{
+var jsonFieldsNameOfDateStep = [4]string{
 	0: "calendar",
 	1: "locale",
+	2: "formats",
+	3: "two_digit_year_start",
 }
 
 // Decode decodes DateStep from json.
@@ -811,16 +831,43 @@ func (s *DateStep) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"calendar\"")
 			}
 		case "locale":
-			requiredBitSet[0] |= 1 << 1
 			if err := func() error {
-				v, err := d.Str()
-				s.Locale = string(v)
-				if err != nil {
+				s.Locale.Reset()
+				if err := s.Locale.Decode(d); err != nil {
 					return err
 				}
 				return nil
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"locale\"")
+			}
+		case "formats":
+			if err := func() error {
+				s.Formats = make([]string, 0)
+				if err := d.Arr(func(d *jx.Decoder) error {
+					var elem string
+					v, err := d.Str()
+					elem = string(v)
+					if err != nil {
+						return err
+					}
+					s.Formats = append(s.Formats, elem)
+					return nil
+				}); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"formats\"")
+			}
+		case "two_digit_year_start":
+			if err := func() error {
+				s.TwoDigitYearStart.Reset()
+				if err := s.TwoDigitYearStart.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"two_digit_year_start\"")
 			}
 		default:
 			return d.Skip()
@@ -832,7 +879,7 @@ func (s *DateStep) Decode(d *jx.Decoder) error {
 	// Validate required fields.
 	var failures []validate.FieldError
 	for i, mask := range [1]uint8{
-		0b00000011,
+		0b00000001,
 	} {
 		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
 			// Mask only required fields and check equality to mask using XOR.
@@ -894,6 +941,8 @@ func (s *DateStepCalendar) Decode(d *jx.Decoder) error {
 	}
 	// Try to use constant string.
 	switch DateStepCalendar(v) {
+	case DateStepCalendarGregorian:
+		*s = DateStepCalendarGregorian
 	case DateStepCalendarChinese:
 		*s = DateStepCalendarChinese
 	case DateStepCalendarDangi:

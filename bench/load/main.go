@@ -41,7 +41,7 @@ func main() {
 }
 
 // neededInstalled installs the data of the Gears of gear.yaml needs, each in its own directory as launchpad's setup
-// does (launchpad docs/platform/gears.md section 3.3).
+// does (launchpad gears/README.md section 3.3).
 func neededInstalled() (map[string]gearkit.Needed, error) {
 	cache, err := os.UserCacheDir()
 	if err != nil {

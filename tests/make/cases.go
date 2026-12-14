@@ -326,6 +326,43 @@ func normalizeCases() []any {
 		m{"column": "w", "steps": []any{m{"op": "unit", "unit": m{"from": "jin-cn", "to": "kilogram"}}}},
 		m{"column": "d", "steps": []any{m{"op": "date", "date": m{"calendar": "roc", "locale": "zh-Hant-TW"}}}},
 	}})
+	gregorian := func(columns []string, date m) m {
+		date["calendar"] = "gregorian"
+		steps := []any{}
+		for _, c := range columns {
+			steps = append(steps, m{"column": c, "steps": []any{m{"op": "date", "date": date}}})
+		}
+		return m{"columns": steps}
+	}
+	add("dates: Gregorian by a pattern through calendar's parseDateText; a day that does not exist, text of another form", cols("d", "n"), [][]string{
+		r("31/12/2026", "a"), r("1/2/2026", "b"), r("", "c"), r("30/02/2026", "d"), r("2026-12-31", "e"), r("31/12/2026", "f"),
+	}, []colSteps{{"d", []stepReq{{op: "date", calendar: "gregorian", layouts: []string{"2/1/2006"}}}}}, nil,
+		gregorian(cols("d"), m{"locale": "en-GB", "formats": []string{"dd/MM/yyyy"}}))
+	add("dates: Gregorian with month names: the long format of the locale or a pattern", cols("d"), [][]string{
+		r("December 9, 2026"), r("9 December 2026"), r("9 Dezember 2026"),
+	}, []colSteps{{"d", []stepReq{{op: "date", calendar: "gregorian", layouts: []string{"January 2, 2006", "2 January 2006"}}}}}, nil,
+		gregorian(cols("d"), m{"locale": "en-US", "formats": []string{"long", "d MMMM yyyy"}}))
+	add("dates: two formats that read a cell differently leave it as it is", cols("d"), [][]string{
+		r("03/04/2026"), r("25/04/2026"), r("04/25/2026"), r("05/05/2026"),
+	}, []colSteps{{"d", []stepReq{{op: "date", calendar: "gregorian", layouts: []string{"2/1/2006", "1/2/2006"}}}}}, nil,
+		gregorian(cols("d"), m{"locale": "en-US", "formats": []string{"dd/MM/yyyy", "MM/dd/yyyy"}}))
+	add("dates: two-digit years in the hundred years given", cols("d"), [][]string{
+		r("09.12.26"), r("01.01.69"), r("31.12.68"),
+	}, []colSteps{{"d", []stepReq{{op: "date", calendar: "gregorian", layouts: []string{"02.01.06"}}}}}, nil,
+		gregorian(cols("d"), m{"locale": "de", "formats": []string{"dd.MM.yy"}, "two_digit_year_start": 1969}))
+	add("dates: ISO 8601 without a locale, dates and times with and without an offset", cols("d"), [][]string{
+		r("2026-12-09"), r("20261209"), r("2026-12-09T14:05:06"), r("2026-12-09 14:05"), r("2026-12-09T14:05:06+08:00"), r("2026-12-09T14:05:06Z"), r("14:05"), r("9 Dec 2026"),
+	}, []colSteps{{"d", []stepReq{{op: "date", calendar: "gregorian", layouts: []string{"2006-01-02", "20060102", "2006-01-02T15:04:05", "2006-01-02 15:04", "2006-01-02T15:04:05Z07:00", "15:04"}}}}}, nil,
+		gregorian(cols("d"), m{"formats": []string{"iso8601"}}))
+	add("dates: Gregorian dates and times by patterns", cols("at", "opens"), [][]string{
+		r("2026/12/09 14:05", "08:30"), r("2026/1/2 03:04", "8h30"),
+	}, []colSteps{
+		{"at", []stepReq{{op: "date", calendar: "gregorian", layouts: []string{"2006/1/2 15:04"}}}},
+		{"opens", []stepReq{{op: "date", calendar: "gregorian", layouts: []string{"15:04"}}}},
+	}, nil, m{"columns": []any{
+		m{"column": "at", "steps": []any{m{"op": "date", "date": m{"calendar": "gregorian", "locale": "zh", "formats": []string{"yyyy/MM/dd HH:mm"}}}}},
+		m{"column": "opens", "steps": []any{m{"op": "date", "date": m{"calendar": "gregorian", "locale": "fr", "formats": []string{"HH:mm"}}}}},
+	}})
 	return out
 }
 

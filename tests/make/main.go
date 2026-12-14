@@ -2,9 +2,9 @@
 // ./tests/make tests from the repository root to update them).
 //
 // Every expected result comes from the reference implementation in ref.go, written from contract/openapi.yaml
-// without the implementation (launchpad docs/platform/gears.md section 2.4): every case is source reference. The
+// without the implementation (launchpad gears/README.md section 2.4): every case is source reference. The
 // conversions of the D1 Gears (units and dates) come from the factors of CLDR 48's units.xml and the era tables
-// of the Japanese and Minguo calendars, written out in ref.go.
+// of the Japanese and Minguo calendars, written out in ref2.go; Gregorian dates from Go's time.Parse.
 package main
 
 import (

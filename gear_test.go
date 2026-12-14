@@ -30,7 +30,7 @@ import (
 )
 
 // installed installs this Gear's data in one directory and each needed Gear's (gear.yaml needs) in its own, as setup
-// does (.gears/data/<Gear>, launchpad docs/platform/gears.md section 3.3), and gives c with the needs chain's
+// does (.gears/data/<Gear>, launchpad gears/README.md section 3.3), and gives c with the needs chain's
 // directories.
 func installed(t *testing.T, c gearkit.Config) (string, gearkit.Config) {
 	t.Helper()
@@ -219,7 +219,7 @@ func caseFiles(t *testing.T) (map[string]string, []string) {
 	return paths, files
 }
 
-// Every case runs with every unit loaded at start-up, the default (launchpad docs/platform/performance.md section 2).
+// Every case runs with every unit loaded at start-up, the default (launchpad gears/README.md section 2.5).
 func TestCasesOverHTTP(t *testing.T) {
 	paths, files := caseFiles(t)
 	if len(files) == 0 {
@@ -234,14 +234,14 @@ func TestCasesOverHTTP(t *testing.T) {
 }
 
 // unitCase names, for every load unit New registers, one case that uses it: the file in tests/cases and the case's
-// note (launchpad docs/platform/performance.md section 2: one case per unit).
+// note (launchpad gears/README.md section 2.5: one case per unit).
 var unitCase = map[string]struct{ file, note string }{
 	"quantity": {"normalizeColumns.json", "units: numbers in a given unit, through quantity's convertUnits"},
 	"calendar": {"normalizeColumns.json", "dates: Japanese era dates through calendar's parseCalendarDate"},
 }
 
 // In the lazy mode each unit loads on its first use, and several requests using it first at once are safe
-// (launchpad docs/platform/performance.md section 2); gearcheck -race runs this under the race detector in CI.
+// (launchpad gears/README.md section 2.5); gearcheck -race runs this under the race detector in CI.
 func TestLazyUnitsLoadOnFirstUse(t *testing.T) {
 	paths, _ := caseFiles(t)
 	dir, lazy := installed(t, gearkit.LoadModes()["lazy"])
@@ -366,7 +366,7 @@ func batchProblems(s *httptest.Server, path string, f caseFile, key, field strin
 	return out
 }
 
-// Each case says where its expected values come from (launchpad docs/platform/gears.md section 2.4): source is an
+// Each case says where its expected values come from (launchpad gears/README.md section 2.4): source is an
 // https URL of the outside source, or reference when the reference implementation in tests/make or the vectors
 // in tests/sources gave them. Fields the implementation echoes are listed in the file's echo and not compared.
 func TestCaseSources(t *testing.T) {
@@ -390,7 +390,7 @@ func TestCaseSources(t *testing.T) {
 
 // A generator in tests/make writes the case files it makes into the directory it is given, under the names they
 // have in tests/; they must equal the committed ones. It never calls the implementation under test (launchpad
-// docs/platform/gears.md section 2.4), which would write the implementation's output back as expected values.
+// gears/README.md section 2.4), which would write the implementation's output back as expected values.
 func TestGeneratedCasesAreCurrent(t *testing.T) {
 	if _, err := os.Stat(filepath.Join("tests", "make")); os.IsNotExist(err) {
 		return
@@ -467,6 +467,8 @@ var rejected = []struct {
 }{
 	{"layout without rows", "/tables/layout", map[string]any{}},
 	{"merge with an unknown mode", "/tables/merge", map[string]any{"tables": []any{map[string]any{"columns": []string{}, "rows": []any{}}}, "mode": "zip"}},
+	{"a date pattern calendar does not read", "/tables/normalize", map[string]any{"table": map[string]any{"columns": []string{"a"}, "rows": []any{[]string{"1"}}}, "columns": []any{map[string]any{"column": "a", "steps": []any{map[string]any{"op": "date", "date": map[string]any{"calendar": "gregorian", "locale": "en", "formats": []string{"dd/MM/yyyy zzzz"}}}}}}}},
+	{"a date pattern without a locale", "/tables/normalize", map[string]any{"table": map[string]any{"columns": []string{"a"}, "rows": []any{[]string{"1"}}}, "columns": []any{map[string]any{"column": "a", "steps": []any{map[string]any{"op": "date", "date": map[string]any{"calendar": "gregorian", "formats": []string{"dd/MM/yyyy"}}}}}}}},
 	{"a rule of an unknown type", "/tables/validate", map[string]any{"table": map[string]any{"columns": []string{"a"}, "rows": []any{}}, "rules": []any{map[string]any{"column": "a", "type": "money"}}}},
 }
 
@@ -499,6 +501,9 @@ func TestRefusedRequests(t *testing.T) {
 		{"map output names repeated", "/tables/map", "dataprep.column_conflict", map[string]any{"table": ab, "columns": []any{map[string]any{"name": "x", "from": "a"}, map[string]any{"name": "x", "from": "b"}}}},
 		{"normalize a column twice", "/tables/normalize", "dataprep.invalid_rule", map[string]any{"table": ab, "columns": []any{map[string]any{"column": "a", "steps": []any{map[string]any{"op": "trim"}}}, map[string]any{"column": "a", "steps": []any{map[string]any{"op": "trim"}}}}}},
 		{"unit step without unit", "/tables/normalize", "dataprep.invalid_rule", map[string]any{"table": ab, "columns": []any{map[string]any{"column": "a", "steps": []any{map[string]any{"op": "unit"}}}}}},
+		{"gregorian dates without formats", "/tables/normalize", "dataprep.invalid_rule", map[string]any{"table": ab, "columns": []any{map[string]any{"column": "a", "steps": []any{map[string]any{"op": "date", "date": map[string]any{"calendar": "gregorian", "locale": "en"}}}}}}},
+		{"dates of another calendar without a locale", "/tables/normalize", "dataprep.invalid_rule", map[string]any{"table": ab, "columns": []any{map[string]any{"column": "a", "steps": []any{map[string]any{"op": "date", "date": map[string]any{"calendar": "roc"}}}}}}},
+		{"formats for another calendar", "/tables/normalize", "dataprep.invalid_rule", map[string]any{"table": ab, "columns": []any{map[string]any{"column": "a", "steps": []any{map[string]any{"op": "date", "date": map[string]any{"calendar": "roc", "locale": "zh-Hant-TW", "formats": []string{"short"}}}}}}}},
 		{"bad language", "/tables/normalize", "dataprep.invalid_rule", map[string]any{"table": ab, "columns": []any{map[string]any{"column": "a", "steps": []any{map[string]any{"op": "upper", "language": "not a tag"}}}}}},
 		{"pivot key in the index", "/tables/pivot", "dataprep.invalid_rule", map[string]any{"table": ab, "index": []string{"a"}, "key": "a", "value": "b"}},
 		{"pivot key equal to an index name", "/tables/pivot", "dataprep.column_conflict", map[string]any{"table": tableOf([]string{"i", "k", "v"}, []string{"1", "i", "2"}), "index": []string{"i"}, "key": "k", "value": "v"}},
@@ -520,7 +525,7 @@ func TestRefusedRequests(t *testing.T) {
 }
 
 // normalizeColumns answers gear.data_missing when a needed Gear's data package is not installed, and the other
-// operations work (launchpad docs/platform/gears.md section 3.3).
+// operations work (launchpad gears/README.md section 3.3).
 func TestNeededDataMissing(t *testing.T) {
 	dir, c := installed(t, gearkit.Config{})
 	c.Needs["quantity"] = gearkit.Needed{Data: t.TempDir()}
