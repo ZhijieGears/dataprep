@@ -1,10 +1,10 @@
 # The record of launchpad gears/README.md section 2.3, in the fields of devkit's README (candidates.yaml).
 lang: go
 load:
-  all: {ns: [2087681], mem: [300088]}
+  all: {ns: [2153968], mem: [300200]}
   units:
-    - {unit: calendar, ns: [1096299], cpu: [1111000], mem: [274664]}
-    - {unit: quantity, ns: [925715], cpu: [926000], mem: [32608]}
+    - {unit: calendar, ns: [1047961], cpu: [1053000], mem: [274936]}
+    - {unit: quantity, ns: [767772], cpu: [798000], mem: [32800]}
 functions:
   "杂乱表格的表头定位与类型推断":
     - part: "表头定位与类型推断"

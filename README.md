@@ -69,7 +69,7 @@
   - 分配的内存也是自己写的最少，只有按键合并与 go-sqlite3 相当。
   - 常驻内存约 0.15 MB，是 Gear 本身固定的部分，不随表变大。SQLite 与 golars 约 0.08–0.10 MB；Miller 12.5 MB，是它包初始化时建的表。
   - SQL 引擎这条路要把每格装进引擎再读出，这一步就比整个操作多。所以同源的 filesql（另一种 SQLite 翻译）与 go-mysql-server 不再测。
-- **加载**（`gearbench -load`，一轮）：两个加载单位都在启动时加载，共 2.1 ms、0.30 MB 堆。其中 calendar 1.10 ms、0.27 MB，quantity 0.93 ms、0.03 MB。只用不到单位与日期的项目，可以把它们设成懒加载（`lazy: ["quantity", "calendar"]`）。
+- **加载**（`gearbench -load`，一轮）：两个加载单位都在启动时加载，共 2.2 ms、0.30 MB 堆。其中 calendar 1.05 ms、0.27 MB，quantity 0.77 ms、0.03 MB（`bench/results/2026-12-14-5b7ea5b`）。只用不到单位与日期的项目，可以把它们设成懒加载（`lazy: ["quantity", "calendar"]`）。
 - **其余部分只有自己写的通过适配，记“适配已定，不测”**，理由如下（每个候选的理由见 `candidates.yaml`）：
   - 别的语言的候选要另起运行时。跨进程传整张表这一步，就不少于在进程内处理它。
   - Go 的统计库（x/exp/stats、montanaflynn/stats、gonum）与 SQLite 的 SUM 都按浮点算。新加的用例（0.1 + 0.2，超过 2^53 的整数）守着契约要的精确十进制。
